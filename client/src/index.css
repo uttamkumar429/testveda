@@ -2,8 +2,30 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Premium Toast */
+/* Mobile-first global safeguards */
+html,
+body {
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
 
+/* Reduced motion preference support */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Safe-area bottom padding for mobile devices with home indicator */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Premium Toast */
 [data-sonner-toast] {
   transition: all 0.25s ease !important;
 }

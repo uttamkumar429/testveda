@@ -18,26 +18,6 @@ const profileSchema = new mongoose.Schema(
        default: ""
     },
     
-    schoolName: {
-      type: String,
-      trim: true,
-    },
-
-    className: {
-      type: String,
-      trim: true,
-    },
-
-    section: {
-      type: String,
-      trim: true,
-    },
-
-    rollNumber: {
-      type: String,
-      trim: true,
-    },
-
     dob: Date,
 
     gender: {
@@ -48,6 +28,21 @@ const profileSchema = new mongoose.Schema(
     state: String,
 
     district: String,
+
+    education: {
+      type: String,
+      trim: true,
+      maxlength: 50,
+      default: "",
+    },
+
+    preferredExam: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+      index: true,
+      default: "",
+    },
 
     bio: {
       type: String,

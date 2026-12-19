@@ -24,9 +24,7 @@ function AdminDashboard() {
   const dashboard = useSelector(selectDashboard);
   const loading = useSelector(selectDashboardLoading);
   const error = useSelector(selectDashboardError);
-  console.log("Dashboard Data:", dashboard);
-  console.log("Total Tests =", dashboard?.totalTests);
-console.log("Archived =", dashboard?.archivedTests);
+  const currentUser = useSelector((state) => state.auth?.user);
 
   useEffect(() => {
     dispatch(fetchDashboard());
@@ -94,7 +92,7 @@ return (
   <DashboardLayout>
     <div className="space-y-8">
 
-      <DashboardHeader adminName="Super Admin" />
+      <DashboardHeader adminName={currentUser?.fullName || "Admin"} />
 
       <DashboardStats
         dashboard={dashboard}

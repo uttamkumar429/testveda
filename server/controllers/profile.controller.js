@@ -38,6 +38,8 @@ exports.getProfile = async (req, res) => {
 
         state: profile.state,
         district: profile.district,
+        education: profile.education || "",
+        preferredExam: profile.preferredExam || "",
 
         bio: profile.bio,
       },
@@ -69,14 +71,12 @@ exports.updateProfile = async (req, res) => {
     }
 
 const {
-  schoolName,
-  className,
-  section,
-  rollNumber,
+  education,
   dob,
   gender,
   state,
   district,
+  preferredExam,
   bio,
 } = req.body;
 
@@ -103,44 +103,44 @@ const normalizedGender =
 
     // Update Profile
     Object.assign(profile, {
-      schoolName,
-      className,
-      section,
-      rollNumber,
+      education: String(education || "").trim(),
       dob: normalizedDob,
       gender: normalizedGender,
       state,
       district,
+      preferredExam: String(preferredExam || "").trim(),
       bio,
     });
+
     await profile.save();
 
-    // Mark Profile Completed
-    await User.findByIdAndUpdate(req.user._id, {
-      profileCompleted: true,
-    });
-
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        fullName: req.body.fullName,
+        phone: req.body.phone,
+      },
+      { new: true }
+    );
   res.status(200).json({
     success: true,
     message: "Profile Updated Successfully",
     data: {
       userId: req.user.userId,
-      fullName: req.user.fullName,
-      email: req.user.email,
-      phone: req.user.phone,
+      fullName: updatedUser.fullName,
+      email: updatedUser.email,
+      phone: updatedUser.phone,
 
       profilePhoto: profile.profilePhoto,
 
-      schoolName: profile.schoolName,
-      className: profile.className,
-      section: profile.section,
-      rollNumber: profile.rollNumber,
+      education: profile.education || "",
 
       dob: profile.dob,
       gender: profile.gender,
 
       state: profile.state,
       district: profile.district,
+      preferredExam: profile.preferredExam || "",
 
       bio: profile.bio,
     },

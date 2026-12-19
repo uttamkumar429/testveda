@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const ApiError = require("../utils/ApiError");
 const StudentAnswer = require("../models/StudentAnswer");
+const { hasPremiumAccess } = require("./access.service");
 const {
   getExamDeadline,
   getRemainingTimeSeconds,
@@ -241,6 +242,22 @@ const startExam = async (
     );
   }
 
+  // Paid content must be authorized on the server for every attempt,
+  // including attempts started through this legacy exam route.
+  if (snapshot.isPaid) {
+    const access = await hasPremiumAccess(
+      studentId,
+      snapshot._id
+    );
+
+    if (!access.allowed) {
+      throw new ApiError(
+        403,
+        "You do not have access to this paid exam."
+      );
+    }
+  }
+
   // =====================================
   // CHECK EXISTING ATTEMPT
   // =====================================
@@ -285,7 +302,15 @@ const startExam = async (
       currentQuestion:
         existingAttempt.currentQuestionIndex,
 
-      snapshot,
+      // Never serialize the stored snapshot here: it contains answer keys
+      // and explanations. The question endpoint returns a safe projection.
+      title: snapshot.title,
+      subject: snapshot.subject,
+      duration: snapshot.duration,
+      totalMarks: snapshot.totalMarks,
+      totalQuestions: snapshot.totalQuestions,
+      status: existingAttempt.status,
+      startedAt: existingAttempt.startedAt,
 
     };
 
@@ -322,7 +347,15 @@ const startExam = async (
 
     currentQuestion: 0,
 
-    snapshot,
+    // Never serialize the stored snapshot here: it contains answer keys
+    // and explanations. The question endpoint returns a safe projection.
+    title: snapshot.title,
+    subject: snapshot.subject,
+    duration: snapshot.duration,
+    totalMarks: snapshot.totalMarks,
+    totalQuestions: snapshot.totalQuestions,
+    status: attempt.status,
+    startedAt: attempt.startedAt,
 
   };
 

@@ -593,7 +593,7 @@ function StudentSettings() {
                   <div className="space-y-2">
                     <div className="h-4 w-48 rounded bg-slate-200 dark:bg-slate-700" />
 
-                    <div className="h-3 w-72 rounded bg-slate-200 dark:bg-slate-700" />
+                    <div className="h-3 w-48 max-w-full rounded bg-slate-200 dark:bg-slate-700" />
                   </div>
 
                   <div className="h-6 w-11 rounded-full bg-slate-200 dark:bg-slate-700" />

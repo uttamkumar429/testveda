@@ -14,7 +14,7 @@ function DashboardHeader({
   };
 
   return (
-    <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 p-8 text-white shadow-lg">
+    <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 p-5 text-white shadow-lg sm:rounded-3xl sm:p-8">
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 
@@ -36,7 +36,7 @@ function DashboardHeader({
                 Admin Dashboard
               </p>
 
-              <h1 className="mt-1 text-4xl font-bold">
+              <h1 className="mt-1 text-2xl font-bold sm:text-4xl">
                 {greeting()}, {adminName}
               </h1>
 

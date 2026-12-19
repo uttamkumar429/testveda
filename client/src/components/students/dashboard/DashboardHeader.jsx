@@ -27,7 +27,7 @@ function DashboardHeader({ userName = "Student" }) {
   });
 
   return (
-    <section className="mb-8 rounded-3xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 p-8 text-white shadow-lg transition-colors duration-200">
+    <section className="mb-6 rounded-2xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 p-5 text-white shadow-lg transition-colors duration-200 sm:mb-8 sm:rounded-3xl sm:p-8">
 
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
 
@@ -39,7 +39,7 @@ function DashboardHeader({ userName = "Student" }) {
 
             <Icon size={28} />
 
-            <h1 className="text-3xl font-bold">
+            <h1 className="text-xl font-bold sm:text-3xl">
               {greeting}, {userName} 👋
             </h1>
 

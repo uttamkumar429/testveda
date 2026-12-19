@@ -184,7 +184,7 @@ function Notifications() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="rounded-xl bg-blue-100 p-3 text-blue-600">
               <Bell size={24} />
             </div>
@@ -296,7 +296,7 @@ function Notifications() {
 
                   <div className="flex-1 space-y-3">
 
-                    <div className="h-4 w-64 rounded bg-slate-200" />
+                    <div className="h-4 w-48 max-w-full rounded bg-slate-200" />
 
                     <div className="h-3 w-full rounded bg-slate-200" />
 

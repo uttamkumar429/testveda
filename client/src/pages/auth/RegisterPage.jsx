@@ -111,13 +111,23 @@ function RegisterPage() {
         </div>
 
         {/* Right Section */}
-        <div className="flex items-center justify-center p-10">
+        <div className="flex items-center justify-center p-6 sm:p-10">
           <form
             className="w-full max-w-md"
             onSubmit={handleSubmit}
             noValidate
           >
-            <h2 className="mb-2 text-3xl font-bold text-slate-800">
+            <div className="mb-6 flex items-center gap-2 lg:hidden">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <BookOpen size={20} />
+              </div>
+              <div>
+                <p className="text-lg font-bold leading-tight text-slate-900">TestVeda</p>
+                <p className="text-xs text-slate-500">Online Exam &amp; Learning Platform</p>
+              </div>
+            </div>
+
+            <h2 className="mb-2 text-2xl font-bold text-slate-800 sm:text-3xl">
               Create Account
             </h2>
 

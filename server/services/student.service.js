@@ -3,7 +3,7 @@ const ExamAttempt = require("../models/ExamAttempt");
 const TestSnapshot = require("../models/TestSnapshot");
 const {
   getStudentAccessStatus,
-  canAccessPremiumContent,
+  hasPremiumAccess,
 } = require("./access.service");
 const StudentAnswer = require("../models/StudentAnswer");
 const ApiError = require("../utils/ApiError");
@@ -399,12 +399,15 @@ const startExam = async (studentId, snapshotId) => {
 
   // Paid exams require a verified purchase before an attempt can begin.
 if (snapshot.isPaid) {
-  const access = await getStudentAccessStatus(studentId);
+  const access = await hasPremiumAccess(
+    studentId,
+    snapshot._id
+  );
 
-  if (!access.premiumAccess) {
+  if (!access.allowed) {
     throw new ApiError(
       403,
-      "Your free trial has ended. Please subscribe to continue."
+      "You do not have access to this paid exam."
     );
   }
 }
@@ -1209,7 +1212,7 @@ const configuredNegativeMarks = Number(
 
 const marksAwarded = isCorrect
   ? positiveMarks
-  : isAnswered
+  : isAnswered && configuredNegativeMarks > 0
     ? -configuredNegativeMarks
     : 0;
 

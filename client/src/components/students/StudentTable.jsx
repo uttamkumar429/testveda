@@ -23,8 +23,8 @@ function StudentTable({
 
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow">
-
-      <table className="w-full">
+      <div className="overflow-x-auto">
+      <table className="min-w-full whitespace-nowrap">
 
         <thead className="bg-slate-100">
 
@@ -126,6 +126,7 @@ function StudentTable({
         </tbody>
 
       </table>
+      </div>
 
     </div>
   );

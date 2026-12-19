@@ -6,9 +6,9 @@ import { Search, Plus } from "lucide-react";
         onAddStudent,
     }) {
   return (
-    <div className="mb-6 flex items-center justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
-      <div className="relative w-80">
+      <div className="relative w-full sm:w-80">
 
         <Search
           size={18}
@@ -27,7 +27,7 @@ import { Search, Plus } from "lucide-react";
         <button
         type="button"
         onClick={onAddStudent}
-        className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700 sm:w-auto"
         >
 
         <Plus size={18} />

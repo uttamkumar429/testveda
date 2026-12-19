@@ -35,6 +35,10 @@ import StudentStudyMaterials from "../pages/student/StudyMaterials";
 import StudyMaterialViewer from "../pages/student/StudyMaterialViewer";
 import AdminStudyMaterials from "../pages/admin/StudyMaterials";
 import SubscriptionPage from "../pages/student/SubscriptionPage";
+import PYQ from "../pages/admin/PYQ";
+import PYQPage from "../pages/student/PYQPage";
+import PYQViewer from "../pages/student/PYQViewer";
+import NotFoundPage from "../pages/NotFoundPage";
 
 function AppRoutes() {
     
@@ -122,6 +126,14 @@ function AppRoutes() {
                 <RoleProtectedRoute allowedRoles={["admin"]}>
                 <EditTest />
                 </RoleProtectedRoute>
+            }
+        />
+        <Route
+            path="/admin/pyq"
+            element={
+              <RoleProtectedRoute allowedRoles={["admin", "superAdmin"]}>
+                <PYQ />
+              </RoleProtectedRoute>
             }
         />
         <Route
@@ -230,6 +242,8 @@ function AppRoutes() {
                     path="study-materials"
                     element={<StudentStudyMaterials />}
                 />
+                <Route path="pyq" element={<PYQPage />} />
+                <Route path="pyq/:id" element={<PYQViewer />} />
 
                 <Route
                     path="study-materials/:id"
@@ -266,6 +280,8 @@ function AppRoutes() {
                     element={<ReviewAnswersPage />}
                 />
             </Route>
+
+            <Route path="*" element={<NotFoundPage />} />
 
         </Routes>
     );

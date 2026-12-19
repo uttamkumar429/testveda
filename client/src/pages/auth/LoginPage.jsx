@@ -15,6 +15,7 @@ import Button from "../../components/ui/Button";
 import { useDispatch } from "react-redux";
 import { loginThunk } from "../../redux/auth/authThunk";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 function LoginPage() {
     const [formData, setFormData] = useState({
@@ -37,27 +38,12 @@ function LoginPage() {
     };
 const handleSubmit = async (e) => {
   e.preventDefault();
-
-  console.log("STEP 1 : Form Submitted");
-
   setLoading(true);
 
   try {
-
-    console.log("STEP 2 : Dispatch Starting");
-
     await dispatch(loginThunk(formData, navigate));
-
-    console.log("STEP 3 : Dispatch Completed");
-
-  } catch (error) {
-
-    console.log("STEP 4 : Error", error);
-
   } finally {
-
     setLoading(false);
-
   }
 };
     
@@ -100,12 +86,22 @@ const handleSubmit = async (e) => {
 
         {/* Right Section */}
 
-        <div className="flex items-center justify-center p-10">
+        <div className="flex items-center justify-center p-6 sm:p-10">
         <form
           className="w-full max-w-md"
           onSubmit={handleSubmit}
         >
-            <h2 className="mb-2 text-3xl font-bold text-slate-800">
+            <div className="mb-6 flex items-center gap-2 lg:hidden">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <BookOpen size={20} />
+              </div>
+              <div>
+                <p className="text-lg font-bold leading-tight text-slate-900">TestVeda</p>
+                <p className="text-xs text-slate-500">Online Exam &amp; Learning Platform</p>
+              </div>
+            </div>
+
+            <h2 className="mb-2 text-2xl font-bold text-slate-800 sm:text-3xl">
               Welcome Back 👋
             </h2>
 
@@ -156,6 +152,11 @@ const handleSubmit = async (e) => {
 
             <button
                 type="button"
+                onClick={() =>
+                  toast.info(
+                    "Please contact your institute administrator to reset your password."
+                  )
+                }
                 className="text-sm font-medium text-blue-600 hover:underline"
             >
                 Forgot Password?

@@ -1,33 +1,21 @@
 import {
-  FaSchool,
   FaGraduationCap,
-  FaUsers,
-  FaIdBadge,
   FaMapMarkerAlt,
+  FaClipboardList,
   FaBookOpen,
 } from "react-icons/fa";
 
 function AcademicInformation({ profile }) {
   const academicDetails = [
     {
-      label: "School Name",
-      value: profile.schoolName,
-      icon: FaSchool,
-    },
-    {
-      label: "Class",
-      value: profile.className,
+      label: "Education",
+      value: profile.education,
       icon: FaGraduationCap,
     },
     {
-      label: "Section",
-      value: profile.section,
-      icon: FaUsers,
-    },
-    {
-      label: "Roll Number",
-      value: profile.rollNumber,
-      icon: FaIdBadge,
+      label: "Exam Preference",
+      value: profile.preferredExam,
+      icon: FaClipboardList,
     },
     {
       label: "State",

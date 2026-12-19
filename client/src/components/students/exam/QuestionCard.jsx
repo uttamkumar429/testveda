@@ -10,124 +10,99 @@ const QuestionCard = ({
 }) => {
   if (!question) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-slate-700">
+          <h2 className="text-lg font-semibold text-slate-700 sm:text-xl">
             No Question Available
           </h2>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-sm text-slate-500">
             Unable to load the current question.
           </p>
         </div>
       </div>
     );
   }
-const formatQuestionTime = (
-  totalSeconds
-) => {
-  const minutes = Math.floor(
-    totalSeconds / 60
-  );
 
-  const seconds =
-    totalSeconds % 60;
+  const formatQuestionTime = (totalSeconds) => {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
 
-  return `${String(minutes).padStart(
-    2,
-    "0"
-  )}:${String(seconds).padStart(
-    2,
-    "0"
-  )}`;
-};
-// ======================================
-// BUILD OPTIONS FROM BACKEND RESPONSE
-// ======================================
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+      2,
+      "0"
+    )}`;
+  };
 
-const options = Array.isArray(question.options)
-  ? question.options
-      .map((option, index) => ({
-        key:
-          option?.value ??
-          option?.key ??
-          String.fromCharCode(65 + index),
-
-        text:
-          option?.text ??
-          option?.label ??
-          option?.optionText ??
-          "",
-          
-        image:
-          option?.image ??
-          option?.optionImage ??
-          null,
-      }))
-      .filter(
-        (option) =>
-          typeof option.text === "string" &&
-          option.text.trim() !== ""
-      )
-  : [];
+  const options = Array.isArray(question.options)
+    ? question.options
+        .map((option, index) => ({
+          key:
+            option?.value ??
+            option?.key ??
+            String.fromCharCode(65 + index),
+          text:
+            option?.text ??
+            option?.label ??
+            option?.optionText ??
+            "",
+          image:
+            option?.image ??
+            option?.optionImage ??
+            null,
+        }))
+        .filter(
+          (option) =>
+            typeof option.text === "string" &&
+            option.text.trim() !== ""
+        )
+    : [];
 
   return (
     <article
       aria-label={`Question ${questionNumber}`}
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
     >
       {/* Header */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 sm:mb-6">
+        <span className="rounded-md bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 sm:text-sm">
+          Question {questionNumber} of {totalQuestions}
+        </span>
 
-      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <span className="rounded-md bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">
-            Question {questionNumber} of{" "}
-            {totalQuestions}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="rounded-lg bg-purple-100 px-3 py-1 text-sm font-semibold text-purple-700">
-            Time: {
-              formatQuestionTime(
-                questionTime
-              )
-            }
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="rounded-lg bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-700 sm:px-3 sm:text-sm">
+            Time: {formatQuestionTime(questionTime)}
           </span>
 
-          <span className="rounded-lg bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
+          <span className="rounded-lg bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700 sm:px-3 sm:text-sm">
             {question.marks} Marks
           </span>
         </div>
       </div>
 
       {/* Question */}
-
-      <div className="mb-6">
-        <p className="whitespace-pre-wrap text-lg leading-8 text-slate-800">
+      <div className="mb-5 sm:mb-6">
+        <p className="whitespace-pre-wrap text-base leading-7 text-slate-800 sm:text-lg sm:leading-8">
           {question.questionText}
         </p>
       </div>
 
       {/* Question Image */}
-
       {question.questionImage && (
-        <div className="mb-6">
+        <div className="mb-5 sm:mb-6">
           <img
             src={question.questionImage}
             alt={`Question ${questionNumber}`}
             loading="lazy"
             onError={(event) => {
-              event.currentTarget.style.display =
-                "none";
+              event.currentTarget.style.display = "none";
             }}
-            className="max-h-96 w-full rounded-lg border border-slate-200 object-contain"
+            className="max-h-72 w-full rounded-lg border border-slate-200 object-contain sm:max-h-96"
           />
         </div>
       )}
 
       {/* Options */}
-
       {options.length > 0 ? (
         <OptionList
           options={options}

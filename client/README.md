@@ -1,16 +1,24 @@
-# React + Vite
+# TestVeda – Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Responsive React + Vite + Tailwind CSS v4 frontend for **TestVeda**, an online examination, mock test series, PYQ, study material, and analytics platform.
 
-Currently, two official plugins are available:
+## Key Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Mobile-First Student Portal**: Slide-over navigation drawer, mobile bottom navigation bar, dark/light theme, bilingual (English/Hindi) exam instructions, and distraction-free CBT exam mode with a mobile Question Palette drawer.
+- **Full CBT Exam Engine**: Live countdown timer, auto-save answers, mark-for-review, resume on reload, instant scorecards, and detailed answer review.
+- **Study Ecosystem**: Previous Year Questions (PYQs), Cloudinary-hosted PDF study materials, Razorpay test/subscription checkout, announcements, and real-time notifications.
+- **Responsive Admin Panel**: Mobile-ready dashboard, student/exam/test/question management, analytics charts, and CSV/Excel/PDF report exports.
 
-## React Compiler
+## Local Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
 
-## Expanding the ESLint configuration
+## Environment Variables
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `VITE_API_BASE_URL`: Backend API base URL (e.g. `http://localhost:5000/api`)
+- `VITE_MSG91_WIDGET_ID`: MSG91 OTP widget ID
+- `VITE_MSG91_TOKEN_AUTH`: MSG91 OTP token auth

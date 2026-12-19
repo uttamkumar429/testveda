@@ -16,211 +16,81 @@ const CountdownTimer = ({
   const dispatch = useDispatch();
 
   const intervalRef = useRef(null);
-
-  const timeRef =
-    useRef(remainingTime);
-
-  const onTimeUpRef =
-    useRef(onTimeUp);
-
-  const submittedRef =
-    useRef(false);
-
-  // ======================================
-  // KEEP CURRENT TIME IN SYNC
-  // ======================================
+  const timeRef = useRef(remainingTime);
+  const onTimeUpRef = useRef(onTimeUp);
+  const submittedRef = useRef(false);
 
   useEffect(() => {
-    timeRef.current =
-      Math.max(
-        Number(remainingTime) || 0,
-        0
-      );
+    timeRef.current = Math.max(Number(remainingTime) || 0, 0);
   }, [remainingTime]);
 
-  // ======================================
-  // KEEP CALLBACK IN SYNC
-  // ======================================
-
   useEffect(() => {
-    onTimeUpRef.current =
-      onTimeUp;
+    onTimeUpRef.current = onTimeUp;
   }, [onTimeUp]);
 
-  // ======================================
-  // COUNTDOWN
-  // ======================================
-
   useEffect(() => {
-    /*
-     * Reset auto-submit guard when a new
-     * countdown starts.
-     */
-    submittedRef.current =
-      false;
+    submittedRef.current = false;
 
-    /*
-     * Clear any previous interval before
-     * creating a new one.
-     */
     if (intervalRef.current) {
-      clearInterval(
-        intervalRef.current
-      );
-
-      intervalRef.current =
-        null;
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
 
-    /*
-     * If no time is available, do not start
-     * another interval.
-     */
-    if (
-      timeRef.current <= 0
-    ) {
-      if (
-        !submittedRef.current
-      ) {
-        submittedRef.current =
-          true;
-
+    if (timeRef.current <= 0) {
+      if (!submittedRef.current) {
+        submittedRef.current = true;
         onTimeUpRef.current?.();
       }
-
       return;
     }
 
-    intervalRef.current =
-      setInterval(() => {
-        const currentTime =
-          timeRef.current;
+    intervalRef.current = setInterval(() => {
+      const currentTime = timeRef.current;
 
-        // ------------------------------
-        // Time already finished
-        // ------------------------------
-
-        if (
-          currentTime <= 0
-        ) {
-          if (
-            intervalRef.current
-          ) {
-            clearInterval(
-              intervalRef.current
-            );
-
-            intervalRef.current =
-              null;
-          }
-
-          if (
-            !submittedRef.current
-          ) {
-            submittedRef.current =
-              true;
-
-            onTimeUpRef.current?.();
-          }
-
-          return;
+      if (currentTime <= 0) {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
         }
 
-        // ------------------------------
-        // Decrease timer
-        // ------------------------------
-
-        const nextTime =
-          Math.max(
-            currentTime - 1,
-            0
-          );
-
-        timeRef.current =
-          nextTime;
-
-        dispatch(
-          updateRemainingTime(
-            nextTime
-          )
-        );
-
-        // ------------------------------
-        // Time reached zero
-        // ------------------------------
-
-        if (
-          nextTime === 0
-        ) {
-          if (
-            intervalRef.current
-          ) {
-            clearInterval(
-              intervalRef.current
-            );
-
-            intervalRef.current =
-              null;
-          }
-
-          if (
-            !submittedRef.current
-          ) {
-            submittedRef.current =
-              true;
-
-            onTimeUpRef.current?.();
-          }
+        if (!submittedRef.current) {
+          submittedRef.current = true;
+          onTimeUpRef.current?.();
         }
-      }, 1000);
+        return;
+      }
 
-    // ==================================
-    // CLEANUP
-    // ==================================
+      const nextTime = Math.max(currentTime - 1, 0);
+      timeRef.current = nextTime;
+      dispatch(updateRemainingTime(nextTime));
+
+      if (nextTime === 0) {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+
+        if (!submittedRef.current) {
+          submittedRef.current = true;
+          onTimeUpRef.current?.();
+        }
+      }
+    }, 1000);
 
     return () => {
-      if (
-        intervalRef.current
-      ) {
-        clearInterval(
-          intervalRef.current
-        );
-
-        intervalRef.current =
-          null;
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
   }, [dispatch]);
 
-  // ======================================
-  // FORMAT TIME
-  // ======================================
+  const safeTime = Math.max(Number(remainingTime) || 0, 0);
+  const hours = Math.floor(safeTime / 3600);
+  const minutes = Math.floor((safeTime % 3600) / 60);
+  const seconds = safeTime % 60;
 
-  const safeTime = Math.max(
-    Number(remainingTime) || 0,
-    0
-  );
-
-  const hours = Math.floor(
-    safeTime / 3600
-  );
-
-  const minutes = Math.floor(
-    (safeTime % 3600) / 60
-  );
-
-  const seconds =
-    safeTime % 60;
-
-  const format = (time) =>
-    String(time).padStart(
-      2,
-      "0"
-    );
-
-  // ======================================
-  // TIMER COLOR
-  // ======================================
+  const format = (time) => String(time).padStart(2, "0");
 
   const timerColor =
     safeTime <= 60
@@ -231,29 +101,19 @@ const CountdownTimer = ({
       ? "border-yellow-400 bg-yellow-100 text-yellow-700"
       : "border-green-400 bg-green-100 text-green-700";
 
-  // ======================================
-  // UI
-  // ======================================
-
   return (
     <div
       role="timer"
       aria-live="polite"
-      aria-label={`Time remaining ${format(
-        hours
-      )}:${format(
-        minutes
-      )}:${format(seconds)}`}
-      className={`rounded-xl border px-5 py-3 shadow ${timerColor}`}
+      aria-label={`Time remaining ${format(hours)}:${format(minutes)}:${format(seconds)}`}
+      className={`shrink-0 rounded-xl border px-3 py-1.5 shadow-xs sm:px-4 sm:py-2 lg:px-5 lg:py-2.5 ${timerColor}`}
     >
-      <p className="text-sm font-medium text-gray-500">
+      <p className="hidden text-[11px] font-medium uppercase tracking-wide opacity-80 sm:block">
         Time Remaining
       </p>
 
-      <h2 className="mt-1 text-3xl font-bold">
-        {format(hours)}:
-        {format(minutes)}:
-        {format(seconds)}
+      <h2 className="font-mono text-base font-bold leading-tight sm:mt-0.5 sm:text-xl lg:text-2xl">
+        {format(hours)}:{format(minutes)}:{format(seconds)}
       </h2>
     </div>
   );

@@ -17,7 +17,7 @@ function CustomToast({
   return (
     <div
       className="
-      w-[380px]
+      w-[calc(100vw-2rem)] max-w-[380px]
 
       rounded-2xl
 

@@ -55,6 +55,9 @@ const selectedLanguage =
   const [isSubmitModalOpen, setIsSubmitModalOpen] =
     useState(false);
 
+  const [isPaletteOpen, setIsPaletteOpen] =
+    useState(false);
+
   const [submitting, setSubmitting] =
     useState(false);
 
@@ -1050,7 +1053,7 @@ const handleQuestionClick =
   // ======================================
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-6">
+    <div className="min-h-screen bg-gray-100 p-3 sm:p-5 lg:p-6">
 
       {/* ====================================
           HEADER
@@ -1070,6 +1073,9 @@ const handleQuestionClick =
         }
         onTimeUp={
           handleAutoSubmit
+        }
+        onOpenPalette={() =>
+          setIsPaletteOpen(true)
         }
       />
 
@@ -1109,10 +1115,10 @@ const handleQuestionClick =
         </div>
 
         {/* ==================================
-            QUESTION PALETTE
+            QUESTION PALETTE (Desktop Sidebar)
         ================================== */}
 
-        <div>
+        <div className="hidden lg:block">
           <QuestionPalette
             questions={
               examQuestions
@@ -1182,6 +1188,32 @@ const handleQuestionClick =
           loading={submitting}
         />
       </div>
+
+      {/* ====================================
+          MOBILE QUESTION PALETTE DRAWER
+      ==================================== */}
+
+      {isPaletteOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs lg:hidden"
+          onClick={() => setIsPaletteOpen(false)}
+        >
+          <div
+            className="h-full w-full max-w-xs overflow-y-auto bg-slate-50 p-3 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <QuestionPalette
+              questions={examQuestions}
+              currentQuestionIndex={currentQuestionIndex}
+              visitedQuestions={visitedQuestions}
+              selectedAnswers={answers}
+              reviewQuestions={reviewQuestions}
+              onQuestionClick={handleQuestionClick}
+              onClose={() => setIsPaletteOpen(false)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* ====================================
           SUBMIT MODAL

@@ -261,7 +261,7 @@ function StudyMaterialViewer() {
         <iframe
           title={material.title}
           src={pdfUrl}
-          className="h-[calc(100vh-220px)] min-h-[650px] w-full bg-white"
+          className="h-[65vh] min-h-[420px] w-full bg-white sm:h-[calc(100vh-220px)] sm:min-h-[600px]"
         />
       </div>
     </div>

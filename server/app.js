@@ -11,6 +11,9 @@ const cookieParser = require("cookie-parser");
 const corsOptions = require("./config/corsOptions");
 const app = express();
 
+// Trust first reverse proxy (Render, Vercel, Railway, Nginx) so rate limiting uses real client IPs
+app.set("trust proxy", 1);
+
 // =========================
 // Import Routes
 // =========================
@@ -51,6 +54,8 @@ const adminStudyMaterialRoutes =
 
 const studentStudyMaterialRoutes =
   require("./routes/studentStudyMaterial.routes");
+const adminPYQRoutes = require("./routes/adminPYQ.routes");
+const studentPYQRoutes = require("./routes/studentPYQ.routes");
 // =========================
 // =========================
 // Global Middleware
@@ -94,6 +99,8 @@ app.get("/api/health", (req, res) => {
   return res.status(200).json({
     success: true,
     message: "Server is running successfully.",
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
   });
 });
 // Root API Route
@@ -163,6 +170,9 @@ app.use(
   "/api/student/study-materials",
   studentStudyMaterialRoutes
 );
+
+app.use("/api/admin/pyq", adminPYQRoutes);
+app.use("/api/student/pyq", studentPYQRoutes);
 // Student APIs
 app.use("/api/student", studentRoutes);
 app.use("/api/student/payments", paymentRoutes);

@@ -1,27 +1,18 @@
 const validateProfile = (body) => {
   const errors = [];
-
-  // School Name
+ // Education
   if (
-    typeof body.schoolName !== "string" ||
-    body.schoolName.trim().length < 3
+    body.education !== undefined &&
+    typeof body.education !== "string"
   ) {
-    errors.push("School Name is required.");
+    errors.push("Education must be a string.");
   }
 
-  // Class
   if (
-    typeof body.className !== "string" ||
-    body.className.trim() === ""
+    typeof body.education === "string" &&
+    body.education.trim().length > 50
   ) {
-    errors.push("Class is required.");
-  }
-  //Roll
-  if (
-    body.rollNumber &&
-    typeof body.rollNumber !== "string"
-  ) {
-    errors.push("Invalid Roll Number.");
+    errors.push("Education cannot exceed 50 characters.");
   }
   //Dob
   if (
@@ -37,6 +28,14 @@ const validateProfile = (body) => {
   ) {
     errors.push("Invalid Gender.");
   }
+  if (body.preferredExam !== undefined && typeof body.preferredExam !== "string") {
+    errors.push("Preferred Exam must be a string.");
+  }
+
+  if (typeof body.preferredExam === "string" && body.preferredExam.trim().length > 150) {
+    errors.push("Preferred Exam cannot exceed 150 characters.");
+  }
+
   //Bio
   if (
     body.bio &&
