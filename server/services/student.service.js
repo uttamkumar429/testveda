@@ -1806,6 +1806,9 @@ if (attempt.status !== "IN-PROGRESS") {
     }
   }
 
+  obtainedMarks = Number(obtainedMarks.toFixed(2));
+  negativeMarksDeducted = Number(negativeMarksDeducted.toFixed(2));
+
   // --------------------------------------
   // 8. Calculate Question Statistics
   // --------------------------------------
@@ -2399,6 +2402,10 @@ const reviewQuestions =
     subject: snapshot.subject,
 
     obtainedMarks: attempt.obtainedMarks,
+
+    negativeMarksDeducted: Number(
+      attempt.negativeMarksDeducted || 0
+    ),
 
     totalMarks: attempt.totalMarks,
 

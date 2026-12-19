@@ -646,14 +646,30 @@ if (attempt.status !== "IN-PROGRESS") {
     );
   }
   // 13. Calculate Answer
+  const isAnswered =
+    selectedAnswer !== null &&
+    selectedAnswer !== undefined;
+
   const isCorrect =
+    isAnswered &&
     question.correctAnswer ===
-    selectedAnswer;
+      selectedAnswer;
+
+  const positiveMarks = Number(question.marks || 0);
+  const configuredNegativeMarks = Number(
+    question.negativeMarks || 0
+  );
 
   const marksAwarded = isCorrect
-    ? Number(question.marks || 0)
-    : 0;
+    ? positiveMarks
+    : isAnswered && configuredNegativeMarks > 0
+      ? -configuredNegativeMarks
+      : 0;
 
+  const negativeMarksAwarded =
+    !isCorrect && isAnswered
+      ? configuredNegativeMarks
+      : 0;
 
   // 14. Upsert Student Answer
 
@@ -671,7 +687,8 @@ if (attempt.status !== "IN-PROGRESS") {
             question.correctAnswer,
           isCorrect,
           marksAwarded,
-          answeredAt: new Date(),
+          negativeMarksAwarded,
+          answeredAt: isAnswered ? new Date() : null,
         },
         $setOnInsert: {
           attempt: attempt._id,

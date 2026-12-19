@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   XCircle,
   CircleDashed,
+  MinusCircle,
 } from "lucide-react";
 
 function ReviewHeader({ review }) {
@@ -15,6 +16,7 @@ function ReviewHeader({ review }) {
     examTitle,
     subject,
     obtainedMarks,
+    negativeMarksDeducted,
     totalMarks,
     percentage,
     status,
@@ -42,6 +44,16 @@ function ReviewHeader({ review }) {
   const skippedAnswers = questions.filter(
     (question) => !question.selectedAnswer
   ).length;
+
+  const totalNegativeMarks = Number(
+    (
+      negativeMarksDeducted ??
+      questions.reduce(
+        (sum, q) => sum + Number(q.negativeMarksAwarded || 0),
+        0
+      )
+    ).toFixed(2)
+  );
 
   // ======================================
   // RESULT STATUS
@@ -177,7 +189,7 @@ function ReviewHeader({ review }) {
           STATISTICS
       ====================================== */}
 
-      <div className="grid gap-6 p-8 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 sm:p-8">
 
         <StatCard
           title="Score"
@@ -219,6 +231,17 @@ function ReviewHeader({ review }) {
           icon={
             <CircleDashed
               className="text-slate-500"
+              size={22}
+            />
+          }
+        />
+
+        <StatCard
+          title="Negative"
+          value={totalNegativeMarks > 0 ? `-${totalNegativeMarks}` : "0"}
+          icon={
+            <MinusCircle
+              className="text-amber-600"
               size={22}
             />
           }

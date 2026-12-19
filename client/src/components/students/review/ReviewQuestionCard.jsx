@@ -182,6 +182,13 @@ function ReviewQuestionCard() {
             title={`${question.marks ?? 0} Marks`}
             color="bg-orange-100 text-orange-700"
           />
+          {Number(question.negativeMarksAwarded || 0) > 0 && (
+            <Badge
+              icon={<XCircle size={16} />}
+              title={`-${question.negativeMarksAwarded} Negative`}
+              color="bg-red-100 text-red-700"
+            />
+          )}
           <Badge
             icon={<Clock size={16} />}
             title={`${formatTimeSpent(

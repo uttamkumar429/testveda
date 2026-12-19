@@ -463,6 +463,7 @@ const getTestById = async (id) => {
         correctAnswer
         explanation
         marks
+        negativeMarks
       `,
     })
     .lean();
@@ -779,7 +780,8 @@ const publishTest = async (id) => {
             // =====================================
 
             correctAnswer: question.correctAnswer,
-            marks: question.marks,
+            marks: Number(question.marks ?? 0),
+            negativeMarks: Number(question.negativeMarks ?? 0),
           })),
         },
       ],
