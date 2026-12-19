@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import VerifyOtpPage from "../pages/auth/VerifyOtpPage";
+import ForgotPasswordPage from "../pages/auth/ForgotPasswordPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import Students from "../pages/admin/Students";
 import Exams from "../pages/admin/Exams";
@@ -57,6 +58,10 @@ function AppRoutes() {
         <Route
             path="/verify-otp"
             element={<VerifyOtpPage />}
+        />
+        <Route
+            path="/forgot-password"
+            element={<ForgotPasswordPage />}
         />
 
 

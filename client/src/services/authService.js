@@ -2,7 +2,7 @@ import api from "./api";
 
 class AuthService {
   // =========================================
-  // STUDENT LOGIN
+  // STUDENT / ADMIN LOGIN
   // =========================================
 
   async login(credentials) {
@@ -34,6 +34,28 @@ class AuthService {
   async verifyOtp(payload) {
     const response = await api.post(
       "/auth/verify-otp",
+      payload
+    );
+
+    return response.data;
+  }
+
+  // =========================================
+  // FORGOT PASSWORD VIA OTP
+  // =========================================
+
+  async checkResetPhone(phone) {
+    const response = await api.post(
+      "/auth/forgot-password/check",
+      { phone }
+    );
+
+    return response.data;
+  }
+
+  async resetPasswordWithOtp(payload) {
+    const response = await api.post(
+      "/auth/reset-password",
       payload
     );
 

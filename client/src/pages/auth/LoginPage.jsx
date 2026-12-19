@@ -42,6 +42,11 @@ const handleSubmit = async (e) => {
 
   try {
     await dispatch(loginThunk(formData, navigate));
+  } catch (error) {
+    toast.error(
+      error?.response?.data?.message ||
+        "Invalid email/phone or password."
+    );
   } finally {
     setLoading(false);
   }
@@ -152,11 +157,7 @@ const handleSubmit = async (e) => {
 
             <button
                 type="button"
-                onClick={() =>
-                  toast.info(
-                    "Please contact your institute administrator to reset your password."
-                  )
-                }
+                onClick={() => navigate("/forgot-password")}
                 className="text-sm font-medium text-blue-600 hover:underline"
             >
                 Forgot Password?

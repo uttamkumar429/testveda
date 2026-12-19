@@ -36,35 +36,21 @@ router.post(
   otpController.verifyStudentOtp
 );
 
-/**
- * @swagger
- * /api/auth/login:
- *   post:
- *     summary: Student Login
- *     tags:
- *       - Authentication
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - emailOrPhone
- *               - password
- *             properties:
- *               emailOrPhone:
- *                 type: string
- *                 example: student@gmail.com
- *               password:
- *                 type: string
- *                 example: Student@123
- *     responses:
- *       200:
- *         description: Login Successful
- *       401:
- *         description: Invalid Credentials
- */
+// =====================================
+// FORGOT PASSWORD VIA MSG91 OTP
+// =====================================
+router.post(
+  "/forgot-password/check",
+  loginLimiter,
+  otpController.checkResetPhone
+);
+
+router.post(
+  "/reset-password",
+  loginLimiter,
+  otpController.resetPasswordWithOtp
+);
+
 router.post(
   "/login",
   loginLimiter,
