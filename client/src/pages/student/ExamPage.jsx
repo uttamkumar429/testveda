@@ -23,7 +23,9 @@ import SubmitModal from "../../components/students/exam/SubmitModal";
 import QuestionCard from "../../components/students/exam/QuestionCard";
 import QuestionPalette from "../../components/students/exam/QuestionPalette";
 import ExamNavigation from "../../components/students/exam/ExamNavigation";
+import { Maximize2, ShieldCheck, X } from "lucide-react";
 import ExamHeader from "../../components/students/exam/ExamHeader";
+import AntiCheatWarningModal from "../../components/students/exam/AntiCheatWarningModal";
 import studentExamService from "../../services/studentExamService";
 import {
   fetchExamQuestions,
@@ -41,6 +43,7 @@ import {
   resetExam,
 } from "../../redux/studentExam/examSlice";
 const EMPTY_ANSWERS = {};
+const MAX_TAB_WARNINGS = 3;
 function ExamPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -62,6 +65,17 @@ const selectedLanguage =
     useState(false);
 
   const submittingRef = useRef(false);
+  const [warningCount, setWarningCount] = useState(0);
+  const [isWarningModalOpen, setIsWarningModalOpen] = useState(false);
+  const [isAutoSubmittingCheat, setIsAutoSubmittingCheat] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showFullscreenPrompt, setShowFullscreenPrompt] = useState(true);
+
+  const warningCountRef = useRef(0);
+  const lastViolationTimeRef = useRef(0);
+  const lastShortcutToastRef = useRef(0);
+  const ignoringBlurUntilRef = useRef(0);
+  const handleAutoSubmitRef = useRef(null);
   const isExamHydratedRef = useRef(false);
   const questionStartTimeRef = useRef(null);
   const questionStoredTimeRef = useRef(0);
@@ -813,6 +827,10 @@ const handleQuestionClick =
         // --------------------------------
 
         setIsSubmitModalOpen(false);
+        window.sessionStorage.removeItem(`testveda:exam-warnings:${activeAttemptId}`);
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
 
         // --------------------------------
         // Navigate to result
@@ -881,6 +899,11 @@ const handleQuestionClick =
           )
         ).unwrap();
 
+        window.sessionStorage.removeItem(`testveda:exam-warnings:${activeAttemptId}`);
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+
         // --------------------------------
         // Navigate to result
         // --------------------------------
@@ -911,6 +934,219 @@ const handleQuestionClick =
       navigate,
       saveCurrentQuestionTime,
     ]);
+
+  // ======================================
+  // ANTI-CHEAT / PROCTORING PROTECTION
+  // ======================================
+
+  useEffect(() => {
+    handleAutoSubmitRef.current = handleAutoSubmit;
+  }, [handleAutoSubmit]);
+
+  const isExamActive = Boolean(
+    !loading &&
+      !error &&
+      activeAttemptId &&
+      examQuestions.length > 0 &&
+      !submitting
+  );
+
+  // Restore saved warnings for this attempt so page refresh does not reset count
+  useEffect(() => {
+    if (!activeAttemptId) return;
+    const saved = Number(
+      window.sessionStorage.getItem(`testveda:exam-warnings:${activeAttemptId}`)
+    );
+    const validSaved =
+      Number.isFinite(saved) && saved > 0
+        ? Math.min(Math.floor(saved), MAX_TAB_WARNINGS)
+        : 0;
+    warningCountRef.current = validSaved;
+    setWarningCount(validSaved);
+  }, [activeAttemptId]);
+
+  const supportsFullscreen =
+    typeof document !== "undefined" &&
+    Boolean(
+      document.fullscreenEnabled ||
+        document.documentElement?.requestFullscreen
+    );
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (!supportsFullscreen) return;
+    ignoringBlurUntilRef.current = Date.now() + 1000;
+
+    if (!document.fullscreenElement) {
+      document.documentElement
+        .requestFullscreen()
+        .then(() => {
+          setShowFullscreenPrompt(false);
+        })
+        .catch(() => {
+          toast.info("Fullscreen mode is not supported on this browser.");
+        });
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, [supportsFullscreen]);
+
+  const handleReturnToExam = useCallback(() => {
+    setIsWarningModalOpen(false);
+    if (supportsFullscreen && !document.fullscreenElement) {
+      ignoringBlurUntilRef.current = Date.now() + 1000;
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }, [supportsFullscreen]);
+
+  // Track fullscreen state and exit cleanly on unmount
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      if (active) {
+        setShowFullscreenPrompt(false);
+      }
+    };
+
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Tab switch / window blur detection + copy/paste/right-click block
+  useEffect(() => {
+    if (!isExamActive) return undefined;
+
+    let blurTimer = null;
+
+    const recordViolation = () => {
+      if (submittingRef.current) return;
+
+      const now = Date.now();
+      if (now - lastViolationTimeRef.current < 1500) {
+        return;
+      }
+      lastViolationTimeRef.current = now;
+
+      const nextCount = Math.min(
+        warningCountRef.current + 1,
+        MAX_TAB_WARNINGS
+      );
+      warningCountRef.current = nextCount;
+      setWarningCount(nextCount);
+
+      if (activeAttemptId) {
+        window.sessionStorage.setItem(
+          `testveda:exam-warnings:${activeAttemptId}`,
+          String(nextCount)
+        );
+      }
+
+      setIsWarningModalOpen(true);
+
+      if (nextCount >= MAX_TAB_WARNINGS) {
+        setIsAutoSubmittingCheat(true);
+        toast.error(
+          `Maximum warnings (${MAX_TAB_WARNINGS}/${MAX_TAB_WARNINGS}) reached. Auto-submitting your exam...`
+        );
+        if (typeof handleAutoSubmitRef.current === "function") {
+          handleAutoSubmitRef.current();
+        }
+      } else {
+        toast.warning(
+          `Warning ${nextCount}/${MAX_TAB_WARNINGS}: Tab switching is not allowed during the exam.`
+        );
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        recordViolation();
+      }
+    };
+
+    const handleWindowBlur = () => {
+      if (Date.now() < ignoringBlurUntilRef.current) return;
+      blurTimer = setTimeout(() => {
+        if (!document.hasFocus() && !document.hidden) {
+          recordViolation();
+        }
+      }, 250);
+    };
+
+    const handleWindowFocus = () => {
+      if (blurTimer) {
+        clearTimeout(blurTimer);
+        blurTimer = null;
+      }
+    };
+
+    const notifyBlockedAction = () => {
+      const now = Date.now();
+      if (now - lastShortcutToastRef.current > 2500) {
+        lastShortcutToastRef.current = now;
+        toast.warning("Copy, paste, and right-click are disabled during the exam.");
+      }
+    };
+
+    const handleContextMenu = (e) => {
+      e.preventDefault();
+      notifyBlockedAction();
+    };
+
+    const handleClipboard = (e) => {
+      e.preventDefault();
+      notifyBlockedAction();
+    };
+
+    const handleKeyDown = (e) => {
+      const key = e.key?.toLowerCase();
+      const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+      const isBlockedShortcut =
+        e.key === "F12" ||
+        (ctrlOrMeta && ["c", "v", "x", "a", "u", "s", "p"].includes(key)) ||
+        (ctrlOrMeta && e.shiftKey && ["i", "j", "c"].includes(key));
+
+      if (isBlockedShortcut) {
+        e.preventDefault();
+        notifyBlockedAction();
+      }
+    };
+
+    const handleBeforeUnload = (e) => {
+      if (submittingRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleWindowFocus);
+    document.addEventListener("contextmenu", handleContextMenu);
+    document.addEventListener("copy", handleClipboard);
+    document.addEventListener("cut", handleClipboard);
+    document.addEventListener("paste", handleClipboard);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      if (blurTimer) clearTimeout(blurTimer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleWindowFocus);
+      document.removeEventListener("contextmenu", handleContextMenu);
+      document.removeEventListener("copy", handleClipboard);
+      document.removeEventListener("cut", handleClipboard);
+      document.removeEventListener("paste", handleClipboard);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isExamActive, activeAttemptId]);
 
   // ======================================
   // LOADING
@@ -1053,7 +1289,7 @@ const handleQuestionClick =
   // ======================================
 
   return (
-    <div className="min-h-screen bg-gray-100 p-3 sm:p-5 lg:p-6">
+    <div className="min-h-screen select-none bg-gray-100 p-3 sm:p-5 lg:p-6">
 
       {/* ====================================
           HEADER
@@ -1077,7 +1313,46 @@ const handleQuestionClick =
         onOpenPalette={() =>
           setIsPaletteOpen(true)
         }
+        warningCount={warningCount}
+        maxWarnings={MAX_TAB_WARNINGS}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={
+          supportsFullscreen ? handleToggleFullscreen : undefined
+        }
       />
+
+      {/* ====================================
+          FULLSCREEN & PROCTORING BANNER
+      ==================================== */}
+
+      {supportsFullscreen && !isFullscreen && showFullscreenPrompt && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-900 sm:text-sm">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={16} className="shrink-0 text-blue-600" />
+            <span>
+              Anti-cheat active: Avoid switching tabs (max {MAX_TAB_WARNINGS} warnings). Use Fullscreen for best exam experience.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700"
+            >
+              <Maximize2 size={13} />
+              Enter Fullscreen
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowFullscreenPrompt(false)}
+              aria-label="Dismiss fullscreen banner"
+              className="rounded-lg p-1 text-blue-700 transition hover:bg-blue-100"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ====================================
           MAIN EXAM AREA
@@ -1236,6 +1511,18 @@ const handleQuestionClick =
           examQuestions.length
         }
         loading={submitting}
+      />
+
+      {/* ====================================
+          ANTI-CHEAT WARNING MODAL
+      ==================================== */}
+
+      <AntiCheatWarningModal
+        isOpen={isWarningModalOpen}
+        warningCount={warningCount}
+        maxWarnings={MAX_TAB_WARNINGS}
+        isAutoSubmitting={isAutoSubmittingCheat}
+        onReturnToExam={handleReturnToExam}
       />
 
     </div>
