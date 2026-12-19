@@ -11,6 +11,7 @@ import QuestionFilters from "../../components/questions/QuestionFilters";
 import QuestionTable from "../../components/questions/QuestionTable";
 import QuestionPagination from "../../components/questions/QuestionPagination";
 import DeleteQuestionModal from "../../components/questions/DeleteQuestionModal";
+import ImportQuestionsModal from "../../components/questions/ImportQuestionsModal";
 
 import {
   fetchQuestions,
@@ -79,6 +80,9 @@ function Questions() {
     useState(null);
 
   const [isDeleteModalOpen, setDeleteModalOpen] =
+    useState(false);
+
+  const [isImportModalOpen, setImportModalOpen] =
     useState(false);
 
   // ===========================
@@ -228,9 +232,7 @@ const handleAddQuestion = () => {
         <QuestionHeader
           totalQuestions={pagination.total}
           onAddQuestion={handleAddQuestion}
-          onImportQuestions={() =>
-            toast.info("Import Questions feature is coming soon.")
-          }
+          onImportQuestions={() => setImportModalOpen(true)}
         />
 
         {/* ==========================
@@ -293,6 +295,26 @@ const handleAddQuestion = () => {
           loading={loading}
           onClose={handleCloseDeleteModal}
           onConfirm={handleDeleteConfirm}
+        />
+
+        <ImportQuestionsModal
+          isOpen={isImportModalOpen}
+          onClose={() => setImportModalOpen(false)}
+          onSuccess={() => {
+            dispatch(
+              fetchQuestions({
+                page: 1,
+                limit: pagination.limit,
+                search: filters.search,
+                subject: filters.subject,
+                chapter: filters.chapter,
+                difficulty: filters.difficulty,
+                sortBy: filters.sortBy,
+                order: filters.order,
+              })
+            );
+            dispatch(fetchQuestionMetadata());
+          }}
         />
 
       </div>

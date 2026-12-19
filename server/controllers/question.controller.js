@@ -1,4 +1,6 @@
 const mongoose = require("mongoose");
+const ExcelJS = require("exceljs");
+const Question = require("../models/Question");
 
 const asyncHandler = require("../middleware/asyncHandler");
 const ApiError = require("../utils/ApiError");
@@ -227,3 +229,226 @@ exports.deleteQuestion = asyncHandler(
     );
   }
 );
+
+// ======================================
+// DOWNLOAD BULK IMPORT EXCEL TEMPLATE
+// ======================================
+
+exports.downloadBulkTemplate = asyncHandler(async (req, res) => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Questions");
+
+  sheet.columns = [
+    { header: "subject", key: "subject", width: 16 },
+    { header: "chapter", key: "chapter", width: 20 },
+    { header: "difficulty", key: "difficulty", width: 12 },
+    { header: "question", key: "question", width: 42 },
+    { header: "optionA", key: "optionA", width: 18 },
+    { header: "optionB", key: "optionB", width: 18 },
+    { header: "optionC", key: "optionC", width: 18 },
+    { header: "optionD", key: "optionD", width: 18 },
+    { header: "correctAnswer", key: "correctAnswer", width: 15 },
+    { header: "marks", key: "marks", width: 10 },
+    { header: "negativeMarks", key: "negativeMarks", width: 15 },
+    { header: "explanation", key: "explanation", width: 32 },
+    { header: "questionHindi", key: "questionHindi", width: 42 },
+    { header: "optionAHindi", key: "optionAHindi", width: 18 },
+    { header: "optionBHindi", key: "optionBHindi", width: 18 },
+    { header: "optionCHindi", key: "optionCHindi", width: 18 },
+    { header: "optionDHindi", key: "optionDHindi", width: 18 },
+    { header: "explanationHindi", key: "explanationHindi", width: 32 },
+  ];
+
+  sheet.getRow(1).font = { bold: true };
+
+  sheet.addRow({
+    subject: "Physics",
+    chapter: "Magnetism",
+    difficulty: "Medium",
+    question: "What is the SI unit of magnetic field?",
+    optionA: "Tesla",
+    optionB: "Weber",
+    optionC: "Henry",
+    optionD: "Volt",
+    correctAnswer: "A",
+    marks: 4,
+    negativeMarks: 1,
+    explanation: "The SI unit of magnetic field is Tesla.",
+    questionHindi: "चुंबकीय क्षेत्र की SI इकाई क्या है?",
+    optionAHindi: "टेस्ला",
+    optionBHindi: "वेबर",
+    optionCHindi: "हेनरी",
+    optionDHindi: "वोल्ट",
+    explanationHindi: "चुंबकीय क्षेत्र की SI इकाई टेस्ला है।",
+  });
+
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader(
+    "Content-Disposition",
+    'attachment; filename="testveda-questions-template.xlsx"'
+  );
+
+  await workbook.xlsx.write(res);
+  res.end();
+});
+
+// ======================================
+// BULK IMPORT QUESTIONS FROM EXCEL
+// ======================================
+
+const cellToText = (val) => {
+  if (val === null || val === undefined) return "";
+  if (typeof val === "object" && val.text !== undefined) {
+    return String(val.text).trim();
+  }
+  if (typeof val === "object" && Array.isArray(val.richText)) {
+    return val.richText.map((r) => r.text || "").join("").trim();
+  }
+  return String(val).trim();
+};
+
+exports.bulkImportQuestions = asyncHandler(async (req, res) => {
+  if (!req.file || !req.file.buffer) {
+    throw new ApiError(400, "Please upload an Excel (.xlsx) file.");
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(req.file.buffer);
+
+  const sheet = workbook.worksheets[0];
+  if (!sheet || sheet.rowCount < 2) {
+    throw new ApiError(400, "Excel sheet is empty or has no question rows.");
+  }
+
+  const headers = {};
+  sheet.getRow(1).eachCell((cell, colNumber) => {
+    const key = cellToText(cell.value).toLowerCase();
+    if (key) headers[key] = colNumber;
+  });
+
+  const getField = (row, name) => {
+    const col = headers[name.toLowerCase()];
+    if (!col) return "";
+    return cellToText(row.getCell(col).value);
+  };
+
+  const validDocs = [];
+  const errors = [];
+
+  for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
+    const row = sheet.getRow(rowNumber);
+
+    const subject = getField(row, "subject");
+    const chapter = getField(row, "chapter");
+    const rawDifficulty = getField(row, "difficulty") || "Medium";
+    const question = getField(row, "question");
+    const optionA = getField(row, "optionA");
+    const optionB = getField(row, "optionB");
+    const optionC = getField(row, "optionC");
+    const optionD = getField(row, "optionD");
+    const correctAnswer = getField(row, "correctAnswer").toUpperCase();
+    const rawMarks = getField(row, "marks");
+    const rawNegative = getField(row, "negativeMarks");
+    const explanation = getField(row, "explanation");
+
+    // Fallback to English if Hindi columns were left empty so partial sheets still import cleanly
+    const questionHindi = getField(row, "questionHindi") || question;
+    const optionAHindi = getField(row, "optionAHindi") || optionA;
+    const optionBHindi = getField(row, "optionBHindi") || optionB;
+    const optionCHindi = getField(row, "optionCHindi") || optionC;
+    const optionDHindi = getField(row, "optionDHindi") || optionD;
+    const explanationHindi = getField(row, "explanationHindi") || explanation;
+
+    // Skip completely empty trailing rows
+    if (!subject && !chapter && !question && !optionA) {
+      continue;
+    }
+
+    if (!subject || !chapter || !question || !optionA || !optionB || !optionC || !optionD) {
+      errors.push({
+        row: rowNumber,
+        reason: "Missing required fields (subject, chapter, question, or options A-D).",
+      });
+      continue;
+    }
+
+    if (!["A", "B", "C", "D"].includes(correctAnswer)) {
+      errors.push({
+        row: rowNumber,
+        reason: "correctAnswer must be A, B, C, or D.",
+      });
+      continue;
+    }
+
+    const difficultyMap = { easy: "Easy", medium: "Medium", hard: "Hard" };
+    const difficulty = difficultyMap[rawDifficulty.toLowerCase()];
+    if (!difficulty) {
+      errors.push({
+        row: rowNumber,
+        reason: "difficulty must be Easy, Medium, or Hard.",
+      });
+      continue;
+    }
+
+    const marks = rawMarks === "" ? 1 : Number(rawMarks);
+    const negativeMarks = rawNegative === "" ? 0 : Number(rawNegative);
+
+    if (!Number.isFinite(marks) || marks < 1 || marks > 100) {
+      errors.push({
+        row: rowNumber,
+        reason: "marks must be a number between 1 and 100.",
+      });
+      continue;
+    }
+
+    if (!Number.isFinite(negativeMarks) || negativeMarks < 0 || negativeMarks > 100) {
+      errors.push({
+        row: rowNumber,
+        reason: "negativeMarks must be a number between 0 and 100.",
+      });
+      continue;
+    }
+
+    validDocs.push({
+      subject,
+      chapter,
+      difficulty,
+      question,
+      optionA,
+      optionB,
+      optionC,
+      optionD,
+      correctAnswer,
+      explanation,
+      questionHindi,
+      optionAHindi,
+      optionBHindi,
+      optionCHindi,
+      optionDHindi,
+      explanationHindi,
+      marks,
+      negativeMarks,
+      createdBy: req.user._id,
+    });
+  }
+
+  let importedCount = 0;
+  if (validDocs.length > 0) {
+    const inserted = await Question.insertMany(validDocs, { ordered: false });
+    importedCount = inserted.length;
+  }
+
+  return successResponse(
+    res,
+    201,
+    `Imported ${importedCount} question(s).`,
+    {
+      importedCount,
+      failedCount: errors.length,
+      errors,
+    }
+  );
+});

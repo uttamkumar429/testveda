@@ -7,6 +7,7 @@ const authorize = require("../middleware/role.middleware");
 const questionController = require("../controllers/question.controller");
 const validate = require("../middleware/validation.middleware");
 const validateQuestion = require("../validators/question.validator");
+const excelUpload = require("../middleware/excelUpload.middleware");
 
 /**
  * @swagger
@@ -152,6 +153,25 @@ router.get(
   protect,
   authorize("admin", "superAdmin"),
   questionController.getQuestionMetadata
+);
+
+// ======================================
+// BULK QUESTION EXCEL TEMPLATE & IMPORT
+// ======================================
+
+router.get(
+  "/bulk/template",
+  protect,
+  authorize("admin", "superAdmin"),
+  questionController.downloadBulkTemplate
+);
+
+router.post(
+  "/bulk/import",
+  protect,
+  authorize("admin", "superAdmin"),
+  excelUpload.single("file"),
+  questionController.bulkImportQuestions
 );
 
 /**
