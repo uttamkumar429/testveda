@@ -15,7 +15,6 @@ const {
 const authorize =
   require("../middleware/role.middleware");
 
-
 // Test Route
 if (process.env.NODE_ENV !== "production") {
   router.get("/test", (req, res) => {
@@ -24,8 +23,10 @@ if (process.env.NODE_ENV !== "production") {
     });
   });
 }
+
 // Register
 router.post("/register", authController.register);
+
 // =====================================
 // VERIFY STUDENT MOBILE OTP
 // =====================================
@@ -34,6 +35,7 @@ router.post(
   loginLimiter,
   otpController.verifyStudentOtp
 );
+
 /**
  * @swagger
  * /api/auth/login:
@@ -63,7 +65,6 @@ router.post(
  *       401:
  *         description: Invalid Credentials
  */
-
 router.post(
   "/login",
   loginLimiter,
@@ -72,17 +73,15 @@ router.post(
 
 // =====================================
 // CHANGE PASSWORD
-// STUDENT
+// STUDENT, ADMIN & SUPER ADMIN
 // =====================================
-
 router.post(
   "/change-password",
   protect,
-  authorize("student"),
+  authorize("student", "admin", "superAdmin"),
   loginLimiter,
   authController.changePassword
 );
-
 
 router.post(
   "/admin/login",

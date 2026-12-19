@@ -1,3 +1,6 @@
+const bcrypt = require("bcrypt");
+const ApiError = require("../utils/ApiError");
+const generateUserId = require("../utils/generateUserId");
 const User = require("../models/User");
 const Question = require("../models/Question");
 const Test = require("../models/Test");
@@ -521,8 +524,112 @@ const getDashboard = async () => {
 // EXPORT
 // ==========================================
 
+
+const getAdmins = async () => {
+  return User.find({
+    role: { $in: ["admin", "superAdmin"] },
+  })
+    .select("_id userId fullName email phone role isVerified createdAt lastLogin")
+    .sort({ createdAt: -1 })
+    .lean();
+};
+
+const createAdmin = async ({ fullName, email, phone, password }) => {
+  if (!fullName || !email || !phone || !password) {
+    throw new ApiError(400, "Full name, email, phone, and password are required.");
+  }
+
+  const normalizedName = String(fullName).trim();
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const normalizedPhone = String(phone).trim();
+  const rawPassword = String(password);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new ApiError(400, "Please provide a valid email address.");
+  }
+
+  if (!/^[0-9]{10}$/.test(normalizedPhone)) {
+    throw new ApiError(400, "Phone number must be 10 digits.");
+  }
+
+  if (
+    rawPassword.length < 8 ||
+    !/[A-Z]/.test(rawPassword) ||
+    !/[a-z]/.test(rawPassword) ||
+    !/[0-9]/.test(rawPassword) ||
+    !/[^A-Za-z0-9]/.test(rawPassword)
+  ) {
+    throw new ApiError(
+      400,
+      "Password must be at least 8 characters and include uppercase, lowercase, number, and special character."
+    );
+  }
+
+  const existing = await User.findOne({
+    $or: [{ email: normalizedEmail }, { phone: normalizedPhone }],
+  });
+
+  if (existing) {
+    throw new ApiError(409, "An account with this email or phone already exists.");
+  }
+
+  const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS) || 12;
+  const hashedPassword = await bcrypt.hash(rawPassword, saltRounds);
+
+  const created = await User.create({
+    userId: generateUserId(),
+    fullName: normalizedName,
+    email: normalizedEmail,
+    phone: normalizedPhone,
+    password: hashedPassword,
+    role: "admin",
+    isVerified: true,
+  });
+
+  return {
+    _id: created._id,
+    userId: created.userId,
+    fullName: created.fullName,
+    email: created.email,
+    phone: created.phone,
+    role: created.role,
+    isVerified: created.isVerified,
+    createdAt: created.createdAt,
+  };
+};
+
+const deleteAdmin = async (targetAdminId, currentAdminId) => {
+  if (!targetAdminId) {
+    throw new ApiError(400, "Admin ID is required.");
+  }
+
+  if (String(targetAdminId) === String(currentAdminId)) {
+    throw new ApiError(400, "You cannot remove your own currently logged-in admin account.");
+  }
+
+  const target = await User.findOne({
+    _id: targetAdminId,
+    role: { $in: ["admin", "superAdmin"] },
+  });
+
+  if (!target) {
+    throw new ApiError(404, "Admin account not found.");
+  }
+
+  const totalAdmins = await User.countDocuments({
+    role: { $in: ["admin", "superAdmin"] },
+  });
+
+  if (totalAdmins <= 1) {
+    throw new ApiError(400, "At least one admin account must remain in the system.");
+  }
+
+  await User.deleteOne({ _id: target._id });
+};
+
 module.exports = {
-
   getDashboard,
-
+  getAdmins,
+  createAdmin,
+  deleteAdmin,
 };

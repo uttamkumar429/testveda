@@ -4,10 +4,13 @@ const router = express.Router();
 
 const {
   getDashboard,
+  getAdmins,
+  createAdmin,
+  deleteAdmin,
 } = require("../controllers/admin.controller");
 
 const {
-    protect,
+  protect,
 } = require("../middleware/auth.middleware");
 const authorize = require("../middleware/role.middleware");
 
@@ -17,30 +20,38 @@ const authorize = require("../middleware/role.middleware");
  * ===========================================
  */
 
-/**
- * @swagger
- * /api/admin/dashboard:
- *   get:
- *     summary: Get Admin Dashboard
- *     description: Returns dashboard statistics for admin.
- *     tags:
- *       - Admin Dashboard
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Dashboard fetched successfully.
- *       401:
- *         description: Unauthorized.
- *       403:
- *         description: Forbidden.
- */
-
 router.get(
   "/dashboard",
   protect,
-  authorize("admin"),
+  authorize("admin", "superAdmin"),
   getDashboard
+);
+
+/**
+ * ===========================================
+ * ADMIN TEAM MANAGEMENT
+ * ===========================================
+ */
+
+router.get(
+  "/admins",
+  protect,
+  authorize("admin", "superAdmin"),
+  getAdmins
+);
+
+router.post(
+  "/admins",
+  protect,
+  authorize("admin", "superAdmin"),
+  createAdmin
+);
+
+router.delete(
+  "/admins/:id",
+  protect,
+  authorize("admin", "superAdmin"),
+  deleteAdmin
 );
 
 module.exports = router;
