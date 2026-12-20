@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const cloudinary = require("../config/cloudinary");
 
 const StudyMaterial = require("../models/StudyMaterial");
+const Profile = require("../models/Profile");
 const ApiError = require("../utils/ApiError");
 const { getStudentAccessStatus } = require("./access.service");
 
@@ -94,7 +95,8 @@ const generateSignedPdfUrl = (publicId) => {
 };
 
 const extractLanguageMeta = (material) => {
-  const enId = material.englishPublicId || (!material.hindiPublicId ? material.publicId : "");
+  const enId =
+    material.englishPublicId || (!material.hindiPublicId ? material.publicId : "");
   const hiId = material.hindiPublicId || "";
   const hasEnglish = Boolean(enId);
   const hasHindi = Boolean(hiId);
@@ -104,12 +106,20 @@ const extractLanguageMeta = (material) => {
   return { enId, hiId, hasEnglish, hasHindi, availableLanguages };
 };
 
+const getStudentPreferredExam = async (studentId) => {
+  const profile = await Profile.findOne({ userId: studentId })
+    .select("preferredExam")
+    .lean();
+  return String(profile?.preferredExam || "").trim();
+};
+
 // =========================================
-// CREATE (Bilingual: English &/or Hindi PDF)
+// CREATE (Bilingual + Target Exam Category)
 // =========================================
 const createStudyMaterial = async ({
   title,
   description,
+  examCategory,
   subject,
   chapter,
   isPaid,
@@ -138,11 +148,15 @@ const createStudyMaterial = async ({
   const fallbackName = enFile?.originalname || hiFile?.originalname || "";
   const normalizedTitle = normalizeString(title || fallbackName, 150);
   const normalizedDescription = normalizeString(description, 500);
+  const normalizedExamCategory = normalizeString(examCategory, 100);
   const normalizedSubject = normalizeString(subject, 100);
   const normalizedChapter = normalizeString(chapter, 150);
 
   if (!normalizedTitle) {
     throw new ApiError(400, "Study material title is required.");
+  }
+  if (!normalizedExamCategory) {
+    throw new ApiError(400, "Target Exam Category is required.");
   }
   if (!normalizedSubject) {
     throw new ApiError(400, "Subject is required.");
@@ -172,6 +186,7 @@ const createStudyMaterial = async ({
     const material = await StudyMaterial.create({
       title: normalizedTitle,
       description: normalizedDescription,
+      examCategory: normalizedExamCategory,
       subject: normalizedSubject,
       chapter: normalizedChapter,
       isPaid: paid,
@@ -212,6 +227,7 @@ const getAdminStudyMaterials = async ({
   limit = 10,
   search = "",
   subject = "",
+  examCategory = "",
   isPaid,
 }) => {
   const safePage = Math.max(1, Number(page) || 1);
@@ -226,7 +242,13 @@ const getAdminStudyMaterials = async ({
       { title: searchRegex },
       { subject: searchRegex },
       { chapter: searchRegex },
+      { examCategory: searchRegex },
     ];
+  }
+
+  const normalizedExam = String(examCategory || "").trim();
+  if (normalizedExam) {
+    filter.examCategory = new RegExp(`^${escapeRegex(normalizedExam)}$`, "i");
   }
 
   const normalizedSubject = String(subject || "").trim();
@@ -241,7 +263,7 @@ const getAdminStudyMaterials = async ({
   const [materials, total] = await Promise.all([
     StudyMaterial.find(filter)
       .select(
-        "_id title description subject chapter isPaid originalName publicId englishPublicId englishOriginalName hindiPublicId hindiOriginalName createdAt updatedAt"
+        "_id title description examCategory subject chapter isPaid originalName publicId englishPublicId englishOriginalName hindiPublicId hindiOriginalName createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -257,6 +279,7 @@ const getAdminStudyMaterials = async ({
         _id: m._id,
         title: m.title,
         description: m.description,
+        examCategory: m.examCategory || "",
         subject: m.subject,
         chapter: m.chapter,
         isPaid: m.isPaid,
@@ -280,42 +303,71 @@ const getAdminStudyMaterials = async ({
 };
 
 // =========================================
-// STUDENT LIST
+// STUDENT LIST (Strictly Exam-Preference Scoped)
 // =========================================
 const getStudentStudyMaterials = async (
   studentId,
-  { page = 1, limit = 12, search = "", subject = "" } = {}
+  { page = 1, limit = 100, search = "", subject = "" } = {}
 ) => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new ApiError(400, "Invalid student ID.");
   }
 
   const safePage = Math.max(1, Number(page) || 1);
-  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 12));
+  const safeLimit = Math.min(200, Math.max(1, Number(limit) || 100));
   const skip = (safePage - 1) * safeLimit;
-  const filter = {};
+
+  const preferredExam = await getStudentPreferredExam(studentId);
+
+  const andClauses = [];
+
+  // Strict exam scoping:
+  // If student has a preferredExam, show ONLY materials for that exact exam (or explicitly tagged "ALL").
+  // If student has NOT set a preferredExam yet, show only "ALL" / common materials.
+  if (preferredExam) {
+    andClauses.push({
+      $or: [
+        { examCategory: new RegExp(`^${escapeRegex(preferredExam)}$`, "i") },
+        { examCategory: "ALL" },
+      ],
+    });
+  } else {
+    andClauses.push({
+      $or: [
+        { examCategory: "ALL" },
+        { examCategory: "" },
+        { examCategory: { $exists: false } },
+      ],
+    });
+  }
 
   const normalizedSearch = String(search || "").trim();
   if (normalizedSearch) {
     const searchRegex = new RegExp(escapeRegex(normalizedSearch), "i");
-    filter.$or = [
-      { title: searchRegex },
-      { subject: searchRegex },
-      { chapter: searchRegex },
-    ];
+    andClauses.push({
+      $or: [
+        { title: searchRegex },
+        { subject: searchRegex },
+        { chapter: searchRegex },
+      ],
+    });
   }
 
   const normalizedSubject = String(subject || "").trim();
   if (normalizedSubject) {
-    filter.subject = new RegExp(`^${escapeRegex(normalizedSubject)}$`, "i");
+    andClauses.push({
+      subject: new RegExp(`^${escapeRegex(normalizedSubject)}$`, "i"),
+    });
   }
+
+  const filter = andClauses.length > 0 ? { $and: andClauses } : {};
 
   const [materials, total, accessStatus] = await Promise.all([
     StudyMaterial.find(filter)
       .select(
-        "_id title description subject chapter isPaid originalName publicId englishPublicId hindiPublicId createdAt"
+        "_id title description examCategory subject chapter isPaid originalName publicId englishPublicId hindiPublicId createdAt"
       )
-      .sort({ createdAt: -1 })
+      .sort({ subject: 1, createdAt: 1 })
       .skip(skip)
       .limit(safeLimit)
       .lean(),
@@ -324,6 +376,7 @@ const getStudentStudyMaterials = async (
   ]);
 
   return {
+    preferredExam,
     materials: materials.map((material) => {
       const allowed = !material.isPaid || Boolean(accessStatus.premiumAccess);
       const meta = extractLanguageMeta(material);
@@ -331,6 +384,7 @@ const getStudentStudyMaterials = async (
         _id: material._id,
         title: material.title,
         description: material.description,
+        examCategory: material.examCategory || "",
         subject: material.subject,
         chapter: material.chapter,
         isPaid: material.isPaid,
@@ -363,7 +417,7 @@ const getStudentStudyMaterials = async (
 };
 
 // =========================================
-// STUDENT SINGLE MATERIAL (With Language Selection)
+// STUDENT SINGLE MATERIAL (Exam + Language Scoped)
 // =========================================
 const getStudentStudyMaterial = async (studentId, materialId, requestedLang) => {
   if (!mongoose.isValidObjectId(studentId)) {
@@ -376,6 +430,20 @@ const getStudentStudyMaterial = async (studentId, materialId, requestedLang) => 
   const material = await StudyMaterial.findById(materialId).lean();
   if (!material) {
     throw new ApiError(404, "Study material not found.");
+  }
+
+  const preferredExam = await getStudentPreferredExam(studentId);
+  const matExam = String(material.examCategory || "").trim();
+  if (
+    matExam &&
+    matExam !== "ALL" &&
+    preferredExam &&
+    matExam.toLowerCase() !== preferredExam.toLowerCase()
+  ) {
+    throw new ApiError(
+      403,
+      `This study material is for ${matExam}. Update your Exam Preference in Profile to access it.`
+    );
   }
 
   const accessStatus = await getStudentAccessStatus(studentId);
@@ -409,6 +477,7 @@ const getStudentStudyMaterial = async (studentId, materialId, requestedLang) => 
     _id: material._id,
     title: material.title,
     description: material.description,
+    examCategory: material.examCategory || "",
     subject: material.subject,
     chapter: material.chapter,
     isPaid: material.isPaid,

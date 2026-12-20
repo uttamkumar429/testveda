@@ -54,7 +54,7 @@ const pdfUpload = multer({
 
   limits: {
     fileSize: MAX_FILE_SIZE,
-    files: 1,
+    files: 4,
   },
 
   fileFilter,

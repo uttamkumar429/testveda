@@ -16,6 +16,14 @@ const studyMaterialSchema = new mongoose.Schema(
       maxlength: 500,
     },
 
+    examCategory: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 100,
+      index: true,
+    },
+
     subject: {
       type: String,
       required: true,
@@ -99,6 +107,7 @@ const studyMaterialSchema = new mongoose.Schema(
 );
 
 studyMaterialSchema.index({
+  examCategory: 1,
   subject: 1,
   chapter: 1,
   createdAt: -1,

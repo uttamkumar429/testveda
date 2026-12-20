@@ -9,6 +9,7 @@ exports.listAdmin = asyncHandler(async (req, res) => {
     limit: req.query.limit,
     search: req.query.search,
     subject: req.query.subject,
+    examCategory: req.query.examCategory,
     isPaid:
       req.query.isPaid === undefined ? undefined : req.query.isPaid === "true",
   });
@@ -36,6 +37,7 @@ exports.create = asyncHandler(async (req, res) => {
   const result = await studyMaterialService.createStudyMaterial({
     title: req.body.title,
     description: req.body.description,
+    examCategory: req.body.examCategory,
     subject: req.body.subject,
     chapter: req.body.chapter,
     isPaid: req.body.isPaid,
