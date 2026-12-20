@@ -9,6 +9,7 @@ import {
   Settings,
   LogOut,
   Newspaper,
+  LifeBuoy,
   X,
 } from "lucide-react";
 
@@ -89,6 +90,11 @@ function Sidebar({ isOpen = false, onClose }) {
       title: "Announcements",
       icon: Megaphone,
       path: "/admin/announcements",
+    },
+    {
+      title: "Support Tickets",
+      icon: LifeBuoy,
+      path: "/admin/support",
     },
     {
       title: "Settings",

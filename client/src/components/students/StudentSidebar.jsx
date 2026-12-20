@@ -15,6 +15,7 @@ import {
   Newspaper,
   Medal,
   Bookmark,
+  LifeBuoy,
   X,
 } from "lucide-react";
 
@@ -80,6 +81,11 @@ const STUDENT_MENUS = [
     name: "Settings",
     icon: Settings,
     path: "/student/settings",
+  },
+  {
+    name: "Help Centre",
+    icon: LifeBuoy,
+    path: "/student/help",
   },
 ];
 

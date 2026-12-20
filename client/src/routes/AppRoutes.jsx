@@ -45,6 +45,8 @@ import CurrentAffairsPage from "../pages/student/CurrentAffairsPage";
 import LeaderboardPage from "../pages/student/LeaderboardPage";
 import SavedQuestionsPage from "../pages/student/SavedQuestionsPage";
 import AdminCurrentAffairs from "../pages/admin/AdminCurrentAffairs";
+import HelpCentrePage from "../pages/student/HelpCentrePage";
+import AdminSupportTickets from "../pages/admin/AdminSupportTickets";
 import NotFoundPage from "../pages/NotFoundPage";
 
 function AppRoutes() {
@@ -152,6 +154,14 @@ function AppRoutes() {
             element={
                 <RoleProtectedRoute allowedRoles={["admin", "superAdmin"]}>
                 <AdminStudyMaterials />
+                </RoleProtectedRoute>
+            }
+        />
+        <Route
+            path="/admin/support"
+            element={
+                <RoleProtectedRoute allowedRoles={["admin", "superAdmin"]}>
+                <AdminSupportTickets />
                 </RoleProtectedRoute>
             }
         />
@@ -274,6 +284,7 @@ function AppRoutes() {
                 <Route path="current-affairs" element={<CurrentAffairsPage />} />
                 <Route path="leaderboard" element={<LeaderboardPage />} />
                 <Route path="bookmarks" element={<SavedQuestionsPage />} />
+                <Route path="help" element={<HelpCentrePage />} />
 
                 <Route
                     path="exam/instructions"
