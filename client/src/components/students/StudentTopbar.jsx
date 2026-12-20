@@ -1,3 +1,4 @@
+import BrandLogo from "../common/BrandLogo";
 import { Menu } from "lucide-react";
 import NotificationBell from "./notifications/NotificationBell";
 
@@ -16,9 +17,7 @@ function StudentTopbar({ onMenuClick }) {
           </button>
 
           <div>
-            <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
-              TestVeda
-            </span>
+            <BrandLogo size="sm" />
           </div>
         </div>
 

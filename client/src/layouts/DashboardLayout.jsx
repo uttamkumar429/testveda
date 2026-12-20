@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
 import Sidebar from "../components/layout/Sidebar";
+import BrandLogo from "../components/common/BrandLogo";
 
 function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -33,14 +34,7 @@ function DashboardLayout({ children }) {
               <Menu size={20} />
             </button>
 
-            <div>
-              <span className="text-lg font-bold text-slate-900">
-                TestVeda
-              </span>
-              <span className="ml-2 rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                Admin
-              </span>
-            </div>
+            <BrandLogo size="sm" badge="Admin" />
           </div>
         </header>
 

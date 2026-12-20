@@ -17,6 +17,7 @@ import {
 import { NavLink, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { logout } from "../../redux/auth/authSlice";
+import BrandLogo from "../common/BrandLogo";
 
 function Sidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
@@ -128,15 +129,7 @@ function Sidebar({ isOpen = false, onClose }) {
       >
         {/* Logo */}
         <div className="flex items-center justify-between border-b border-slate-700 p-5 lg:p-6">
-          <div>
-            <h1 className="text-2xl font-bold text-blue-400">
-              TestVeda
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-400">
-              Admin Panel
-            </p>
-          </div>
+          <BrandLogo size="md" theme="dark" subtitle="Admin Panel" />
 
           <button
             type="button"

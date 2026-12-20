@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { logout } from "../../redux/auth/authSlice";
+import BrandLogo from "../common/BrandLogo";
 
 const STUDENT_MENUS = [
   {
@@ -138,14 +139,7 @@ function StudentSidebar({ isOpen = false, onClose }) {
       >
         {/* Logo */}
         <div className="flex items-center justify-between border-b border-slate-200 p-5 lg:p-6 dark:border-slate-800">
-          <div>
-            <h2 className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-              TestVeda
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Student Portal
-            </p>
-          </div>
+          <BrandLogo size="md" subtitle="Student Portal" />
 
           <button
             type="button"

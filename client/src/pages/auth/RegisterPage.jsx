@@ -1,3 +1,4 @@
+import BrandLogo from "../../components/common/BrandLogo";
 import { useState } from "react";
 import {
   BookOpen,
@@ -86,7 +87,9 @@ function RegisterPage() {
       <div className="grid w-full max-w-6xl overflow-hidden rounded-3xl bg-white shadow-2xl lg:grid-cols-2">
         {/* Left Section */}
         <div className="hidden flex-col justify-center bg-blue-600 p-12 text-white lg:flex">
-          <h1 className="mb-4 text-4xl font-bold">TestVeda</h1>
+          <div className="mb-5">
+            <BrandLogo size="lg" theme="dark" />
+          </div>
 
           <p className="mb-10 text-blue-100">
             Smart online examination platform for students and administrators.
@@ -117,14 +120,8 @@ function RegisterPage() {
             onSubmit={handleSubmit}
             noValidate
           >
-            <div className="mb-6 flex items-center gap-2 lg:hidden">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-                <BookOpen size={20} />
-              </div>
-              <div>
-                <p className="text-lg font-bold leading-tight text-slate-900">TestVeda</p>
-                <p className="text-xs text-slate-500">Online Exam &amp; Learning Platform</p>
-              </div>
+            <div className="mb-6 lg:hidden">
+              <BrandLogo size="md" subtitle="Online Exam & Learning Platform" />
             </div>
 
             <h2 className="mb-2 text-2xl font-bold text-slate-800 sm:text-3xl">

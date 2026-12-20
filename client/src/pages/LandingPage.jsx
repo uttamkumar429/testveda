@@ -1,3 +1,4 @@
+import BrandLogo from "../components/common/BrandLogo";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
@@ -77,13 +78,8 @@ function LandingPage() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm">
-              <Zap size={18} />
-            </div>
-            <span className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
-              TestVeda
-            </span>
+          <Link to="/" className="flex items-center">
+            <BrandLogo size="md" />
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -297,10 +293,7 @@ function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-slate-50 py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-slate-500 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2 font-semibold text-slate-800">
-            <Zap size={16} className="text-blue-600" />
-            <span>TestVeda</span>
-          </div>
+          <BrandLogo size="sm" />
           <div className="flex items-center gap-5">
             <Link to="/login" className="hover:text-blue-600">
               Login
