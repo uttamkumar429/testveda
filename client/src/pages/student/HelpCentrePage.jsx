@@ -12,7 +12,6 @@ import {
   AlertCircle,
   MessageSquare,
   Mail,
-  Phone,
   HelpCircle,
 } from "lucide-react";
 import supportService from "../../services/supportService";
@@ -135,8 +134,8 @@ function HelpCentrePage() {
     message: "",
   });
 
-  const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP || "";
-  const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "";
+  const supportEmail =
+    import.meta.env.VITE_SUPPORT_EMAIL || "utpattiuttam@gmail.com";
 
   const loadMyTickets = async () => {
     try {
@@ -290,41 +289,24 @@ function HelpCentrePage() {
         </div>
       </div>
 
-      {/* Optional Direct Contact Strip (only rendered when env vars are configured) */}
-      {(supportWhatsapp || supportEmail) && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">
-              Need faster assistance?
-            </h2>
-            <p className="text-xs text-slate-500">
-              Reach out directly through our official support channels.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {supportWhatsapp && (
-              <a
-                href={`https://wa.me/${supportWhatsapp.replace(/[^0-9]/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
-              >
-                <Phone size={15} />
-                <span>WhatsApp Support</span>
-              </a>
-            )}
-            {supportEmail && (
-              <a
-                href={`mailto:${supportEmail}`}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-              >
-                <Mail size={15} />
-                <span>{supportEmail}</span>
-              </a>
-            )}
-          </div>
+      {/* Direct Email Support Card */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            Need direct email assistance?
+          </h2>
+          <p className="text-xs text-slate-500">
+            Send your query, screenshot, or payment details directly to our support email.
+          </p>
         </div>
-      )}
+        <a
+          href={`mailto:${supportEmail}?subject=${encodeURIComponent("TestVeda Support Query")}`}
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-700"
+        >
+          <Mail size={15} />
+          <span>{supportEmail}</span>
+        </a>
+      </div>
 
       {/* TAB 1: FAQs */}
       {activeTab === "faq" && (
