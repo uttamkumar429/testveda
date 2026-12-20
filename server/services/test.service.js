@@ -190,6 +190,8 @@ const test = await Test.create({
 
   subject: testData.subject.trim(),
 
+  targetExam: String(testData.targetExam || "").trim(),
+
   description:
     testData.description?.trim() || "",
 
@@ -349,6 +351,7 @@ const getAllTests = async (
         `
         title
         subject
+        targetExam
         duration
         totalMarks
         totalQuestions
@@ -559,6 +562,11 @@ const updateData = {
     data.subject?.trim() ??
     test.subject,
 
+  targetExam:
+    data.targetExam !== undefined
+      ? String(data.targetExam || "").trim()
+      : test.targetExam || "",
+
   description:
     data.description?.trim() ??
     test.description,
@@ -730,6 +738,8 @@ const publishTest = async (id) => {
             title: test.title,
 
             subject: test.subject,
+
+            targetExam: String(test.targetExam || "").trim(),
 
             isPaid: test.isPaid,
 

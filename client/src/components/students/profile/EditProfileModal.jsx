@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EXAM_PREFERENCES } from "../../../constants/examPreferences";
 
 function EditProfileModal({
   isOpen,
@@ -207,33 +208,11 @@ function EditProfileModal({
                 className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-4 py-3 pr-10 text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
                 <option value="">Select Exam Preference</option>
-
-                <option value="SSC - MTS">SSC - MTS</option>
-                <option value="SSC - CHSL">SSC - CHSL</option>
-                <option value="SSC - CGL">SSC - CGL</option>
-                <option value="SSC - STENO">SSC - STENO</option>
-
-                <option value="Banking">Banking</option>
-
-                <option value="Railway - Group D">
-                Railway - Group D
-                </option>
-
-                <option value="Railway - NTPC">
-                Railway - NTPC
-                </option>
-
-                <option value="Railway - ALP">
-                Railway - ALP
-                </option>
-
-                <option value="State Police Exam">
-                State Police Exam
-                </option>
-
-                <option value="Defence Exam">
-                Defence Exam
-                </option>
+                {EXAM_PREFERENCES.map((exam) => (
+                  <option key={exam} value={exam}>
+                    {exam}
+                  </option>
+                ))}
             </select>
 
             <div className="pointer-events-none absolute right-4 top-[42px] text-gray-500">

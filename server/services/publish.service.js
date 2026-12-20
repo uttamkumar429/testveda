@@ -63,6 +63,8 @@ const publishTest = async (testId) => {
 
     subject: test.subject,
 
+    targetExam: String(test.targetExam || "").trim(),
+
     isPaid: Boolean(test.isPaid),
 
     price: Number(test.isPaid ? test.price : 0),

@@ -15,6 +15,13 @@ const testSchema = new mongoose.Schema(
       index: true,
     },
 
+    targetExam: {
+      type: String,
+      trim: true,
+      default: "",
+      index: true,
+    },
+
     description: {
       type: String,
       default: "",

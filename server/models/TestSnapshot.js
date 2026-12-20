@@ -45,6 +45,7 @@ const testSnapshotSchema = new mongoose.Schema(
     },
     title: String,
     subject: String,
+    targetExam: { type: String, trim: true, default: "", index: true },
     isPaid: { type: Boolean, default: false },
     price: { type: Number, default: 0 },
     materials: [

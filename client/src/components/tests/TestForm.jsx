@@ -2,6 +2,7 @@ import {useState } from "react";
 
 import QuestionSelector from "../questions/QuestionSelector";
 import { toastService } from "../../lib/toast";
+import { EXAM_PREFERENCES } from "../../constants/examPreferences";
 const convertLocalToUTC = (dateTime) => {
   if (!dateTime) return null;
 
@@ -28,6 +29,7 @@ const formatDateTimeLocal = (dateTime) => {
 const getInitialFormData = (initialValues) => ({
   title: initialValues?.title || "",
   subject: initialValues?.subject || "",
+  targetExam: initialValues?.targetExam || "",
   description:
     initialValues?.description || "",
   isPaid: Boolean(initialValues?.isPaid),
@@ -294,6 +296,8 @@ function TestForm({
 
     subject: formData.subject.trim(),
 
+    targetExam: String(formData.targetExam || "").trim(),
+
     description: formData.description.trim(),
 
     isPaid: Boolean(formData.isPaid),
@@ -421,6 +425,34 @@ function TestForm({
           </p>
         )}
 
+      </div>
+
+      {/* ===========================
+          Target Exam (Exam Preference)
+      =========================== */}
+
+      <div>
+        <label className="mb-2 block font-medium">
+          Target Exam (Student Exam Preference)
+        </label>
+
+        <select
+          name="targetExam"
+          value={formData.targetExam}
+          onChange={handleChange}
+          className="w-full rounded-lg border bg-white px-4 py-3"
+        >
+          <option value="">All Exams (Visible to All Students)</option>
+          {EXAM_PREFERENCES.map((exam) => (
+            <option key={exam} value={exam}>
+              {exam}
+            </option>
+          ))}
+        </select>
+
+        <p className="mt-1.5 text-xs text-slate-500">
+          Select a specific exam so only students with this Exam Preference in their profile see this test.
+        </p>
       </div>
 
       {/* ===========================

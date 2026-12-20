@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import ExamCard from "../../components/students/ExamCard";
 
 import { fetchAvailableExams } from "../../redux/studentExam/examThunk";
+import { fetchProfile } from "../../redux/studentProfile/profileThunk";
 import paymentService from "../../services/paymentService";
 
 const RAZORPAY_SCRIPT_URL =
@@ -48,13 +49,17 @@ function StudentExams() {
   const navigate = useNavigate();
 
   const exams = useSelector(selectAvailableExams);
+  const profile = useSelector((state) => state.studentProfile?.profile);
   const loading = useSelector(selectExamLoading);
   const error = useSelector(selectExamError);
   const [paymentExamId, setPaymentExamId] = useState(null);
 
   useEffect(() => {
     dispatch(fetchAvailableExams());
-  }, [dispatch]);
+    if (!profile) {
+      dispatch(fetchProfile());
+    }
+  }, [dispatch, profile]);
 
   const handleStartExam = async (exam) => {
     if (!exam?._id) return;
@@ -208,18 +213,49 @@ function StudentExams() {
   return (
     <div className="space-y-8">
 
-      {/* Header */}
+      {/* Header & Exam Preference Banner */}
 
-      <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-800">
+            Available Exams
+          </h1>
 
-        <h1 className="text-3xl font-bold text-slate-800">
-          Available Exams
-        </h1>
+          <p className="mt-1 text-slate-500">
+            Start your scheduled examinations.
+          </p>
+        </div>
 
-        <p className="mt-2 text-slate-500">
-          Start your scheduled examinations.
-        </p>
-
+        {profile?.preferredExam ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm">
+            <span className="text-slate-600">
+              Exam Preference:{" "}
+              <strong className="font-semibold text-blue-700">
+                {profile.preferredExam}
+              </strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate("/student/profile")}
+              className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-blue-700 shadow-xs ring-1 ring-blue-200 transition hover:bg-blue-100"
+            >
+              Change
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+            <span>
+              Set your <strong>Exam Preference</strong> in Profile to see tests for your target exam.
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate("/student/profile")}
+              className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700"
+            >
+              Set Preference
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Empty */}
@@ -232,7 +268,9 @@ function StudentExams() {
           </h2>
 
           <p className="mt-3 text-slate-500">
-            Your upcoming examinations will appear here.
+            {profile?.preferredExam
+              ? `No scheduled exams found for ${profile.preferredExam} right now.`
+              : "Your upcoming examinations will appear here. Set your Exam Preference in Profile to see exam-specific tests."}
           </p>
 
         </div>

@@ -1,6 +1,33 @@
 const mongoose = require("mongoose");
 const ExamAttempt = require("../models/ExamAttempt");
 const TestSnapshot = require("../models/TestSnapshot");
+const Profile = require("../models/Profile");
+
+const buildExamPreferenceFilter = async (studentId) => {
+  const profile = await Profile.findOne({ userId: studentId })
+    .select("preferredExam")
+    .lean();
+  const preferredExam = String(profile?.preferredExam || "").trim();
+
+  // If student selected an Exam Preference, show tests for that exam + general tests (empty targetExam).
+  // If student has not selected one yet, only show general tests.
+  const examFilter = preferredExam
+    ? {
+        $or: [
+          { targetExam: preferredExam },
+          { targetExam: "" },
+          { targetExam: { $exists: false } },
+        ],
+      }
+    : {
+        $or: [
+          { targetExam: "" },
+          { targetExam: { $exists: false } },
+        ],
+      };
+
+  return { preferredExam, examFilter };
+};
 const {
   getStudentAccessStatus,
   hasPremiumAccess,
@@ -52,8 +79,11 @@ const getDashboard = async (studentId) => {
   // UPCOMING EXAMS
   // ------------------------------------------
 
+  const { examFilter } = await buildExamPreferenceFilter(studentId);
+
   const upcomingQuery = {
     startTime: { $gt: now },
+    ...examFilter,
   };
 
   if (submittedSnapshotIds.length > 0) {
@@ -69,6 +99,7 @@ const getDashboard = async (studentId) => {
   const activeQuery = {
     startTime: { $lte: now },
     endTime: { $gte: now },
+    ...examFilter,
   };
 
   if (submittedSnapshotIds.length > 0) {
@@ -91,7 +122,7 @@ const getDashboard = async (studentId) => {
   ] = await Promise.all([
     TestSnapshot.find(upcomingQuery)
       .select(
-        "_id title subject duration totalMarks totalQuestions startTime endTime isPaid price"
+        "_id title subject targetExam duration totalMarks totalQuestions startTime endTime isPaid price"
       )
       .sort({ startTime: 1 })
       .limit(5)
@@ -260,10 +291,13 @@ const getAvailableExams = async (studentId) => {
   // 3. Build Available Exam Query
   // ----------------------------------------
 
+  const { examFilter } = await buildExamPreferenceFilter(studentId);
+
   const query = {
     endTime: {
       $gte: now,
     },
+    ...examFilter,
   };
 
   if (submittedSnapshotIds.length > 0) {
