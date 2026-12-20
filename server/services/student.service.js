@@ -2076,11 +2076,50 @@ const getResult = async (
   }
 
   // --------------------------------------
+  // 4.5 Calculate Rank & Percentile
+  // --------------------------------------
+
+  const submittedAttempts = await ExamAttempt.find({
+    testSnapshot: attempt.testSnapshot,
+    status: "SUBMITTED",
+  })
+    .select("_id obtainedMarks timeTaken submittedAt")
+    .sort({
+      obtainedMarks: -1,
+      timeTaken: 1,
+      submittedAt: 1,
+      _id: 1,
+    })
+    .lean();
+
+  const totalParticipants = submittedAttempts.length;
+  const rankIndex = submittedAttempts.findIndex(
+    (item) => item._id.toString() === attempt._id.toString()
+  );
+  const rank = rankIndex >= 0 ? rankIndex + 1 : 1;
+
+  const currentScore = Number(attempt.obtainedMarks || 0);
+  const countAtOrBelow = submittedAttempts.filter(
+    (item) => Number(item.obtainedMarks || 0) <= currentScore
+  ).length;
+
+  const percentile =
+    totalParticipants > 0
+      ? Number(((countAtOrBelow / totalParticipants) * 100).toFixed(2))
+      : 100;
+
+  // --------------------------------------
   // 5. Return Finalized Result
   // --------------------------------------
 
   return {
     attemptId: attempt._id,
+
+    rank,
+
+    totalParticipants,
+
+    percentile,
 
     examTitle: snapshot.title,
 

@@ -1,4 +1,5 @@
 import { Routes, Route } from "react-router-dom";
+import LandingPage from "../pages/LandingPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import VerifyOtpPage from "../pages/auth/VerifyOtpPage";
@@ -47,7 +48,7 @@ function AppRoutes() {
         <Routes>
 
         {/* Public Route */}
-       <Route path="/" element={<LoginPage />} />
+       <Route path="/" element={<LandingPage />} />
 
         <Route path="/login" element={<LoginPage />} />
         <Route

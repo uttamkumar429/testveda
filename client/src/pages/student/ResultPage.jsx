@@ -96,6 +96,9 @@ const {
   negativeMarksDeducted,
   totalMarks,
   percentage,
+  rank,
+  totalParticipants,
+  percentile,
   correctAnswers,
   wrongAnswers,
   skippedAnswers,
@@ -115,6 +118,9 @@ const {
           negativeMarksDeducted={negativeMarksDeducted}
           totalMarks={totalMarks}
           percentage={percentage}
+          rank={rank}
+          totalParticipants={totalParticipants}
+          percentile={percentile}
           status={status}
         />
 
