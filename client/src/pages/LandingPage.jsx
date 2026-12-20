@@ -138,31 +138,19 @@ function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-2.5">
-            {isAuthenticated && user ? (
-              <Link
-                to={dashboardPath}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-              >
-                Go to Dashboard
-                <ArrowRight size={15} />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-                >
-                  Register Free
-                  <ArrowRight size={15} className="hidden sm:inline" />
-                </Link>
-              </>
-            )}
+            <Link
+              to="/login"
+              className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Login
+            </Link>
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+            >
+              Register
+              <ArrowRight size={15} className="hidden sm:inline" />
+            </Link>
           </div>
         </div>
       </header>
