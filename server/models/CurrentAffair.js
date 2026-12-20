@@ -6,13 +6,25 @@ const currentAffairSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      maxlength: 200,
+      maxlength: 250,
+    },
+    titleHindi: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 250,
     },
     summary: {
       type: String,
       required: true,
       trim: true,
-      maxlength: 2000,
+      maxlength: 2500,
+    },
+    summaryHindi: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 2500,
     },
     category: {
       type: String,
@@ -39,7 +51,16 @@ const currentAffairSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    quizQuestionHindi: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     quizOptions: {
+      type: [String],
+      default: [],
+    },
+    quizOptionsHindi: {
       type: [String],
       default: [],
     },
@@ -50,6 +71,11 @@ const currentAffairSchema = new mongoose.Schema(
       default: 0,
     },
     quizExplanation: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    quizExplanationHindi: {
       type: String,
       trim: true,
       default: "",

@@ -115,7 +115,7 @@ exports.getChapterPracticeQuestions = asyncHandler(async (req, res) => {
 });
 
 // =====================================
-// 2. CURRENT AFFAIRS
+// 2. CURRENT AFFAIRS (Bilingual: English & Hindi)
 // =====================================
 
 exports.getCurrentAffairs = asyncHandler(async (req, res) => {
@@ -127,7 +127,12 @@ exports.getCurrentAffairs = asyncHandler(async (req, res) => {
   }
   if (search && String(search).trim()) {
     const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    filter.$or = [{ title: regex }, { summary: regex }];
+    filter.$or = [
+      { title: regex },
+      { summary: regex },
+      { titleHindi: regex },
+      { summaryHindi: regex },
+    ];
   }
 
   const items = await CurrentAffair.find(filter)
@@ -142,33 +147,55 @@ exports.getCurrentAffairs = asyncHandler(async (req, res) => {
 
 exports.createCurrentAffair = asyncHandler(async (req, res) => {
   const {
-    title,
-    summary,
+    title = "",
+    titleHindi = "",
+    summary = "",
+    summaryHindi = "",
     category = "National",
     date,
     quizQuestion = "",
+    quizQuestionHindi = "",
     quizOptions = [],
+    quizOptionsHindi = [],
     quizAnswerIndex = 0,
     quizExplanation = "",
+    quizExplanationHindi = "",
   } = req.body;
 
-  if (!title || !String(title).trim() || !summary || !String(summary).trim()) {
-    throw new ApiError(400, "Title and summary are required.");
+  const cleanTitleEn = String(title || "").trim();
+  const cleanTitleHi = String(titleHindi || "").trim();
+  const cleanSummaryEn = String(summary || "").trim();
+  const cleanSummaryHi = String(summaryHindi || "").trim();
+
+  if ((!cleanTitleEn && !cleanTitleHi) || (!cleanSummaryEn && !cleanSummaryHi)) {
+    throw new ApiError(
+      400,
+      "Title and summary are required (in English and/or Hindi)."
+    );
   }
 
   const cleanedOptions = Array.isArray(quizOptions)
     ? quizOptions.map((o) => String(o || "").trim()).filter(Boolean)
     : [];
 
+  const cleanedOptionsHi = Array.isArray(quizOptionsHindi)
+    ? quizOptionsHindi.map((o) => String(o || "").trim()).filter(Boolean)
+    : [];
+
   const doc = await CurrentAffair.create({
-    title: String(title).trim(),
-    summary: String(summary).trim(),
+    title: cleanTitleEn || cleanTitleHi,
+    titleHindi: cleanTitleHi,
+    summary: cleanSummaryEn || cleanSummaryHi,
+    summaryHindi: cleanSummaryHi,
     category,
     date: date ? new Date(date) : new Date(),
     quizQuestion: String(quizQuestion || "").trim(),
+    quizQuestionHindi: String(quizQuestionHindi || "").trim(),
     quizOptions: cleanedOptions.length === 4 ? cleanedOptions : [],
+    quizOptionsHindi: cleanedOptionsHi.length === 4 ? cleanedOptionsHi : [],
     quizAnswerIndex: Number(quizAnswerIndex) || 0,
     quizExplanation: String(quizExplanation || "").trim(),
+    quizExplanationHindi: String(quizExplanationHindi || "").trim(),
     createdBy: req.user._id,
   });
 
