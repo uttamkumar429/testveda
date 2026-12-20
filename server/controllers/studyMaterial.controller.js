@@ -34,10 +34,28 @@ exports.create = asyncHandler(async (req, res) => {
     );
   }
 
+  let parsedCategories = [];
+  if (req.body.examCategories) {
+    if (Array.isArray(req.body.examCategories)) {
+      parsedCategories = req.body.examCategories;
+    } else if (typeof req.body.examCategories === "string") {
+      try {
+        const json = JSON.parse(req.body.examCategories);
+        parsedCategories = Array.isArray(json) ? json : [req.body.examCategories];
+      } catch {
+        parsedCategories = req.body.examCategories
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+    }
+  }
+
   const result = await studyMaterialService.createStudyMaterial({
     title: req.body.title,
     description: req.body.description,
     examCategory: req.body.examCategory,
+    examCategories: parsedCategories,
     subject: req.body.subject,
     chapter: req.body.chapter,
     isPaid: req.body.isPaid,

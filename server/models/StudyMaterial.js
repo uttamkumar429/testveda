@@ -16,11 +16,19 @@ const studyMaterialSchema = new mongoose.Schema(
       maxlength: 500,
     },
 
+    // Primary exam label (kept for backward compatibility)
     examCategory: {
       type: String,
       default: "",
       trim: true,
       maxlength: 100,
+      index: true,
+    },
+
+    // Multi-exam targeting (e.g. ["SSC - CGL", "BPSC (CCE / TRE)", "Railway - NTPC"])
+    examCategories: {
+      type: [String],
+      default: [],
       index: true,
     },
 
@@ -107,7 +115,7 @@ const studyMaterialSchema = new mongoose.Schema(
 );
 
 studyMaterialSchema.index({
-  examCategory: 1,
+  examCategories: 1,
   subject: 1,
   chapter: 1,
   createdAt: -1,

@@ -19,6 +19,34 @@ const normalizeString = (value, maxLength) => {
     .slice(0, maxLength);
 };
 
+const normalizeExamCategories = (examCategories, examCategory) => {
+  const list = [];
+  if (Array.isArray(examCategories)) {
+    for (const item of examCategories) {
+      const clean = normalizeString(item, 100);
+      if (clean && !list.includes(clean)) list.push(clean);
+    }
+  }
+  const single = normalizeString(examCategory, 100);
+  if (single && !list.includes(single)) {
+    list.push(single);
+  }
+  if (list.includes("ALL")) {
+    return ["ALL"];
+  }
+  return list;
+};
+
+const getEffectiveCategories = (material) => {
+  if (Array.isArray(material.examCategories) && material.examCategories.length > 0) {
+    return material.examCategories;
+  }
+  if (material.examCategory) {
+    return [material.examCategory];
+  }
+  return [];
+};
+
 const assertValidPdf = (file, label = "selected") => {
   if (!file?.buffer) {
     throw new ApiError(400, `Please select a valid ${label} PDF file.`);
@@ -114,12 +142,13 @@ const getStudentPreferredExam = async (studentId) => {
 };
 
 // =========================================
-// CREATE (Bilingual + Target Exam Category)
+// CREATE (Bilingual + Multi-Exam Targeting)
 // =========================================
 const createStudyMaterial = async ({
   title,
   description,
   examCategory,
+  examCategories,
   subject,
   chapter,
   isPaid,
@@ -148,15 +177,18 @@ const createStudyMaterial = async ({
   const fallbackName = enFile?.originalname || hiFile?.originalname || "";
   const normalizedTitle = normalizeString(title || fallbackName, 150);
   const normalizedDescription = normalizeString(description, 500);
-  const normalizedExamCategory = normalizeString(examCategory, 100);
+  const normalizedCategories = normalizeExamCategories(
+    examCategories,
+    examCategory
+  );
   const normalizedSubject = normalizeString(subject, 100);
   const normalizedChapter = normalizeString(chapter, 150);
 
   if (!normalizedTitle) {
     throw new ApiError(400, "Study material title is required.");
   }
-  if (!normalizedExamCategory) {
-    throw new ApiError(400, "Target Exam Category is required.");
+  if (normalizedCategories.length === 0) {
+    throw new ApiError(400, "Please select at least one Target Exam.");
   }
   if (!normalizedSubject) {
     throw new ApiError(400, "Subject is required.");
@@ -186,7 +218,8 @@ const createStudyMaterial = async ({
     const material = await StudyMaterial.create({
       title: normalizedTitle,
       description: normalizedDescription,
-      examCategory: normalizedExamCategory,
+      examCategory: normalizedCategories[0],
+      examCategories: normalizedCategories,
       subject: normalizedSubject,
       chapter: normalizedChapter,
       isPaid: paid,
@@ -204,6 +237,7 @@ const createStudyMaterial = async ({
     const meta = extractLanguageMeta(obj);
     return {
       ...obj,
+      examCategories: getEffectiveCategories(obj),
       hasEnglish: meta.hasEnglish,
       hasHindi: meta.hasHindi,
       availableLanguages: meta.availableLanguages,
@@ -233,37 +267,47 @@ const getAdminStudyMaterials = async ({
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || 10));
   const skip = (safePage - 1) * safeLimit;
-  const filter = {};
+  const andClauses = [];
 
   const normalizedSearch = String(search || "").trim();
   if (normalizedSearch) {
     const searchRegex = new RegExp(escapeRegex(normalizedSearch), "i");
-    filter.$or = [
-      { title: searchRegex },
-      { subject: searchRegex },
-      { chapter: searchRegex },
-      { examCategory: searchRegex },
-    ];
+    andClauses.push({
+      $or: [
+        { title: searchRegex },
+        { subject: searchRegex },
+        { chapter: searchRegex },
+        { examCategory: searchRegex },
+        { examCategories: searchRegex },
+      ],
+    });
   }
 
   const normalizedExam = String(examCategory || "").trim();
   if (normalizedExam) {
-    filter.examCategory = new RegExp(`^${escapeRegex(normalizedExam)}$`, "i");
+    const examRegex = new RegExp(`^${escapeRegex(normalizedExam)}$`, "i");
+    andClauses.push({
+      $or: [{ examCategories: examRegex }, { examCategory: examRegex }],
+    });
   }
 
   const normalizedSubject = String(subject || "").trim();
   if (normalizedSubject) {
-    filter.subject = new RegExp(`^${escapeRegex(normalizedSubject)}$`, "i");
+    andClauses.push({
+      subject: new RegExp(`^${escapeRegex(normalizedSubject)}$`, "i"),
+    });
   }
 
   if (isPaid === true || isPaid === false) {
-    filter.isPaid = isPaid;
+    andClauses.push({ isPaid });
   }
+
+  const filter = andClauses.length > 0 ? { $and: andClauses } : {};
 
   const [materials, total] = await Promise.all([
     StudyMaterial.find(filter)
       .select(
-        "_id title description examCategory subject chapter isPaid originalName publicId englishPublicId englishOriginalName hindiPublicId hindiOriginalName createdAt updatedAt"
+        "_id title description examCategory examCategories subject chapter isPaid originalName publicId englishPublicId englishOriginalName hindiPublicId hindiOriginalName createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -280,6 +324,7 @@ const getAdminStudyMaterials = async ({
         title: m.title,
         description: m.description,
         examCategory: m.examCategory || "",
+        examCategories: getEffectiveCategories(m),
         subject: m.subject,
         chapter: m.chapter,
         isPaid: m.isPaid,
@@ -321,19 +366,20 @@ const getStudentStudyMaterials = async (
 
   const andClauses = [];
 
-  // Strict exam scoping:
-  // If student has a preferredExam, show ONLY materials for that exact exam (or explicitly tagged "ALL").
-  // If student has NOT set a preferredExam yet, show only "ALL" / common materials.
   if (preferredExam) {
+    const exactRegex = new RegExp(`^${escapeRegex(preferredExam)}$`, "i");
     andClauses.push({
       $or: [
-        { examCategory: new RegExp(`^${escapeRegex(preferredExam)}$`, "i") },
+        { examCategories: exactRegex },
+        { examCategories: "ALL" },
+        { examCategory: exactRegex },
         { examCategory: "ALL" },
       ],
     });
   } else {
     andClauses.push({
       $or: [
+        { examCategories: "ALL" },
         { examCategory: "ALL" },
         { examCategory: "" },
         { examCategory: { $exists: false } },
@@ -365,7 +411,7 @@ const getStudentStudyMaterials = async (
   const [materials, total, accessStatus] = await Promise.all([
     StudyMaterial.find(filter)
       .select(
-        "_id title description examCategory subject chapter isPaid originalName publicId englishPublicId hindiPublicId createdAt"
+        "_id title description examCategory examCategories subject chapter isPaid originalName publicId englishPublicId hindiPublicId createdAt"
       )
       .sort({ subject: 1, createdAt: 1 })
       .skip(skip)
@@ -385,6 +431,7 @@ const getStudentStudyMaterials = async (
         title: material.title,
         description: material.description,
         examCategory: material.examCategory || "",
+        examCategories: getEffectiveCategories(material),
         subject: material.subject,
         chapter: material.chapter,
         isPaid: material.isPaid,
@@ -433,17 +480,17 @@ const getStudentStudyMaterial = async (studentId, materialId, requestedLang) => 
   }
 
   const preferredExam = await getStudentPreferredExam(studentId);
-  const matExam = String(material.examCategory || "").trim();
-  if (
-    matExam &&
-    matExam !== "ALL" &&
-    preferredExam &&
-    matExam.toLowerCase() !== preferredExam.toLowerCase()
-  ) {
-    throw new ApiError(
-      403,
-      `This study material is for ${matExam}. Update your Exam Preference in Profile to access it.`
+  const categories = getEffectiveCategories(material);
+  if (categories.length > 0 && !categories.includes("ALL") && preferredExam) {
+    const matched = categories.some(
+      (cat) => cat.toLowerCase() === preferredExam.toLowerCase()
     );
+    if (!matched) {
+      throw new ApiError(
+        403,
+        `This study material is not assigned to ${preferredExam}. Update your Exam Preference in Profile to access it.`
+      );
+    }
   }
 
   const accessStatus = await getStudentAccessStatus(studentId);
@@ -478,6 +525,7 @@ const getStudentStudyMaterial = async (studentId, materialId, requestedLang) => 
     title: material.title,
     description: material.description,
     examCategory: material.examCategory || "",
+    examCategories: categories,
     subject: material.subject,
     chapter: material.chapter,
     isPaid: material.isPaid,

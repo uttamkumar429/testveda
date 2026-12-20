@@ -1,12 +1,5 @@
 export const EXAM_PREFERENCE_GROUPS = [
   {
-    label: "Board / School Exams",
-    options: [
-      "Class 10th (Board Exam)",
-      "Class 12th (Board Exam)",
-    ],
-  },
-  {
     label: "SSC Exams",
     options: [
       "SSC - CGL",
@@ -15,6 +8,8 @@ export const EXAM_PREFERENCE_GROUPS = [
       "SSC - GD",
       "SSC - CPO",
       "SSC - Steno",
+      "SSC - Selection Post",
+      "SSC - JE",
     ],
   },
   {
@@ -25,29 +20,42 @@ export const EXAM_PREFERENCE_GROUPS = [
       "Railway - ALP & Technician",
       "Railway - RPF (Constable / SI)",
       "Railway - JE",
+      "Railway - Station Master",
     ],
   },
   {
-    label: "Bihar Police, Daroga & BPSC",
+    label: "Bihar Exams (BPSC, Police, Daroga, BSSC & More)",
     options: [
-      "Bihar Police (Constable)",
-      "Bihar Daroga (BPSSC SI)",
       "BPSC (CCE / TRE)",
+      "Bihar Daroga (BPSSC SI)",
+      "Bihar Police (Constable)",
       "Bihar SSC (BSSC Inter / CGL)",
+      "Bihar Civil Court",
+      "Bihar Beltron / DEO",
+      "Bihar Excise Constable / Forester",
+      "Bihar D.El.Ed / B.Ed",
+      "Teaching (CTET / Bihar STET / TET)",
     ],
   },
   {
-    label: "Defence, Police & Banking",
+    label: "Board / School Exams",
     options: [
+      "Class 10th (Board Exam)",
+      "Class 12th (Board Exam)",
+    ],
+  },
+  {
+    label: "UPSC, Defence & Banking",
+    options: [
+      "UPSC (CSE / CDS / CAPF)",
       "Defence (Army / Agniveer / NDA / CDS)",
       "State Police Exam",
       "Banking (IBPS / SBI / RBI)",
     ],
   },
   {
-    label: "Teaching & Entrance Exams",
+    label: "Entrance Exams",
     options: [
-      "Teaching (CTET / Bihar STET / TET)",
       "JEE",
       "NEET",
       "CUET",
