@@ -3,6 +3,7 @@ const cloudinary = require("../config/cloudinary");
 const PYQ = require("../models/PYQ");
 const Profile = require("../models/Profile");
 const ApiError = require("../utils/ApiError");
+const { notifyStudentsByExams } = require("./notification.service");
 
 const FOLDER = "testveda/pyq";
 const URL_TTL = 10 * 60;
@@ -44,11 +45,6 @@ const normalizeQuestions = (value) => {
       "optionC",
       "optionD",
       "correctAnswer",
-      "questionHindi",
-      "optionAHindi",
-      "optionBHindi",
-      "optionCHindi",
-      "optionDHindi",
     ];
 
     for (const field of required) {
@@ -95,13 +91,21 @@ const normalizeQuestions = (value) => {
     }
 
     return {
-      ...q,
+      question: String(q.question || "").trim(),
+      optionA: String(q.optionA || "").trim(),
+      optionB: String(q.optionB || "").trim(),
+      optionC: String(q.optionC || "").trim(),
+      optionD: String(q.optionD || "").trim(),
+      correctAnswer: String(q.correctAnswer || "A").trim().toUpperCase(),
+      questionHindi: String(q.questionHindi || "").trim(),
+      optionAHindi: String(q.optionAHindi || "").trim(),
+      optionBHindi: String(q.optionBHindi || "").trim(),
+      optionCHindi: String(q.optionCHindi || "").trim(),
+      optionDHindi: String(q.optionDHindi || "").trim(),
       marks,
       negativeMarks,
-      explanation: String(q.explanation || ""),
-      explanationHindi: String(
-        q.explanationHindi || ""
-      ),
+      explanation: String(q.explanation || "").trim(),
+      explanationHindi: String(q.explanationHindi || "").trim(),
     };
   });
 };
@@ -256,7 +260,25 @@ const createPYQ = async ({
       createdBy,
     });
 
-    return pyq.toObject();
+    notifyStudentsByExams({
+      examCategories: [examName],
+      type: "PYQ",
+      priority: "NORMAL",
+      title: `New PYQ Paper: ${examName} (${year})`,
+      message: `${paperName} — ${subject} PDF paper${questions.length ? ` with ${questions.length} practice questions` : ""} is now live.`,
+      relatedId: pyq._id,
+      relatedModel: "PYQ",
+      actionUrl: "/student/pyq",
+    }).catch((err) =>
+      console.error("PYQ auto-notification failed:", err?.message || err)
+    );
+
+    const createdObj = pyq.toObject();
+    return {
+      ...createdObj,
+      pdfViewUrl: signedPdfUrl(createdObj.pdfPublicId, false),
+      pdfDownloadUrl: signedPdfUrl(createdObj.pdfPublicId, true),
+    };
   } catch (error) {
     if (uploaded?.public_id) {
       await deletePdf(uploaded.public_id);
@@ -459,15 +481,21 @@ const getAdminPYQs = async ({
     filter.year = Number(year);
   }
 
-  return PYQ.find(filter)
+  const docs = await PYQ.find(filter)
     .select(
-      "_id examName year paperName subject description pdfOriginalName questions createdAt"
+      "_id examName year paperName subject description pdfPublicId pdfOriginalName questions createdAt"
     )
     .sort({
       year: -1,
       createdAt: -1,
     })
     .lean();
+
+  return docs.map((item) => ({
+    ...item,
+    pdfViewUrl: signedPdfUrl(item.pdfPublicId, false),
+    pdfDownloadUrl: signedPdfUrl(item.pdfPublicId, true),
+  }));
 };
 
 // ===============================
@@ -500,8 +528,12 @@ const getStudentPYQs = async (
     };
   }
 
+  const exactExamRegex = new RegExp(
+    `^${preferredExam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+    "i"
+  );
   const filter = {
-    examName: preferredExam,
+    examName: exactExamRegex,
   };
 
   if (String(subject).trim()) {
@@ -588,7 +620,10 @@ const getStudentPYQ = async (
 
   const pyq = await PYQ.findOne({
     _id: id,
-    examName: preferredExam,
+    examName: new RegExp(
+      `^${preferredExam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+      "i"
+    ),
   }).lean();
 
   if (!pyq) {

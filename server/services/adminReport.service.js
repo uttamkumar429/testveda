@@ -96,7 +96,7 @@ const generateStudentReportPDF = async (attemptId, res) => {
 
   doc.pipe(res);
 
-  doc.fontSize(22).text("iRise Coaching Center", { align: "center" });
+  doc.fontSize(22).text("TestVeda — Online Examination Portal", { align: "center" });
   doc.moveDown();
   doc.fontSize(16).text("Student Examination Report", { align: "center" });
   doc.moveDown(2);

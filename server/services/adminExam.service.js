@@ -27,13 +27,13 @@ const getExamMonitoring = async (snapshotId) => {
   // Running Exams
   const running = await ExamAttempt.countDocuments({
     testSnapshot: snapshotId,
-    status: "in-progress",
+    status: { $in: ["IN_PROGRESS", "in-progress"] },
   });
 
   // Submitted Exams
   const submitted = await ExamAttempt.countDocuments({
     testSnapshot: snapshotId,
-    status: "submitted",
+    status: { $in: ["SUBMITTED", "submitted"] },
   });
 
   return {
@@ -160,9 +160,9 @@ const getAttemptDetails = async (snapshotId, attemptId) => {
   return {
 
     student: {
-      userId: attempt.student.userId,
-      fullName: attempt.student.fullName,
-      email: attempt.student.email,
+      userId: attempt.student?.userId || "",
+      fullName: attempt.student?.fullName || "Unknown Student",
+      email: attempt.student?.email || "",
     },
 
     exam: {
@@ -190,7 +190,7 @@ const getAttemptDetails = async (snapshotId, attemptId) => {
 const getPublishedExams = async () => {
   return await TestSnapshot.find({})
     .select(
-      "_id testId title subject duration totalMarks totalQuestions startTime endTime"
+      "_id testId title subject targetExam mockType duration totalMarks totalQuestions startTime endTime publishedAt"
     )
     .sort({
       createdAt: -1,

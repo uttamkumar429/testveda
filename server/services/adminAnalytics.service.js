@@ -1,5 +1,6 @@
 const ExamAttempt = require("../models/ExamAttempt");
 const TestSnapshot = require("../models/TestSnapshot");
+const ApiError = require("../utils/ApiError");
 const PASS_PERCENTAGE = 33;
 
 // =====================================
@@ -27,97 +28,82 @@ const getExamStatistics = async (snapshotId) => {
   )
   .lean();
   const totalStudents = attempts.length;
-
-  const submitted = attempts.filter(
-    (a) => a.status === "submitted"
-  ).length;
-
+  const submittedAttempts = attempts.filter(
+    (a) => String(a.status || "").toUpperCase() === "SUBMITTED"
+  );
+  const submitted = submittedAttempts.length;
   const running = attempts.filter(
-    (a) => a.status === "in-progress"
+    (a) => String(a.status || "").toUpperCase().replace("-", "_") === "IN_PROGRESS"
   ).length;
 
-  const obtainedMarks = attempts.map(
-    (a) => a.obtainedMarks
-  );
-
-  const percentages = attempts.map(
-    (a) => a.percentage
-  );
+  const scored = submittedAttempts;
+  const obtainedMarks = scored.map((a) => Number(a.obtainedMarks ?? 0));
+  const percentages = scored.map((a) => Number(a.percentage ?? 0));
 
   const averageMarks =
-    totalStudents > 0
+    scored.length > 0
       ? Number(
           (
-            obtainedMarks.reduce((a, b) => a + b, 0) /
-            totalStudents
+            obtainedMarks.reduce((a, b) => a + b, 0) / scored.length
           ).toFixed(2)
         )
       : 0;
 
   const averagePercentage =
-    totalStudents > 0
+    scored.length > 0
       ? Number(
           (
-            percentages.reduce((a, b) => a + b, 0) /
-            totalStudents
+            percentages.reduce((a, b) => a + b, 0) / scored.length
           ).toFixed(2)
         )
       : 0;
 
   const highestMarks =
-    obtainedMarks.length > 0
-      ? Math.max(...obtainedMarks)
-      : 0;
+    obtainedMarks.length > 0 ? Math.max(...obtainedMarks) : 0;
 
   const lowestMarks =
-    obtainedMarks.length > 0
-      ? Math.min(...obtainedMarks)
-      : 0;
+    obtainedMarks.length > 0 ? Math.min(...obtainedMarks) : 0;
 
-  const passed = attempts.filter(
-    (a) => a.percentage >= PASS_PERCENTAGE
+  const passedCount = scored.filter(
+    (a) => Number(a.percentage ?? 0) >= PASS_PERCENTAGE
   ).length;
-
-  const failed = totalStudents - passed;
+  const failedCount = scored.length - passedCount;
 
   const passPercentage =
-    totalStudents > 0
-      ? Number(
-          ((passed / totalStudents) * 100).toFixed(2)
-        )
+    scored.length > 0
+      ? Number(((passedCount / scored.length) * 100).toFixed(2))
       : 0;
 
   const failPercentage =
-    totalStudents > 0
-      ? Number(
-          ((failed / totalStudents) * 100).toFixed(2)
-        )
+    scored.length > 0
+      ? Number(((failedCount / scored.length) * 100).toFixed(2))
       : 0;
 
+  const scoreDistribution = {
+    excellent: scored.filter((a) => Number(a.percentage ?? 0) >= 85).length,
+    good: scored.filter((a) => Number(a.percentage ?? 0) >= 60 && Number(a.percentage ?? 0) < 85).length,
+    average: scored.filter((a) => Number(a.percentage ?? 0) >= PASS_PERCENTAGE && Number(a.percentage ?? 0) < 60).length,
+    belowPass: failedCount,
+  };
+
   return {
-
     examTitle: snapshot.title,
-
     subject: snapshot.subject,
-
+    targetExam: snapshot.targetExam || "",
+    totalMarks: snapshot.totalMarks || 0,
+    totalQuestions: snapshot.totalQuestions || 0,
     totalStudents,
-
     submitted,
-
     running,
-
+    passedCount,
+    failedCount,
     averageMarks,
-
     averagePercentage,
-
     highestMarks,
-
     lowestMarks,
-
     passPercentage,
-
     failPercentage,
-
+    scoreDistribution,
   };
 
 };

@@ -131,8 +131,8 @@ app.use(
     "/api/admin",
     adminRoutes
 );
-app.use("/api/admin/exams", examRoutes);
 app.use("/api/admin/exams", adminExamRoutes);
+app.use("/api/admin/exams", examRoutes);
 app.use(
     "/api/admin/analytics",
     adminAnalyticsRoutes
@@ -202,7 +202,7 @@ app.use(
 );
 // app.use(errorHandler);
 // Swagger Documentation
-if(process.env.NODE_ENV !=="production"){
+if(process.env.NODE_ENV!=="production"){
 
   app.use(
   "/api/docs",
