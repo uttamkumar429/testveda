@@ -339,8 +339,8 @@ function PYQ() {
               >
                 <option value="">Select Target Exam...</option>
                 {EXAM_PREFERENCE_GROUPS.map((group) => (
-                  <optgroup key={group.category} label={group.category}>
-                    {group.exams.map((exam) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {(group.options || []).map((exam) => (
                       <option key={exam} value={exam}>
                         {exam}
                       </option>
