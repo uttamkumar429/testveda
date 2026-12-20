@@ -681,6 +681,7 @@ const publishTest = async (id) => {
         explanationHindi
 
         marks
+        negativeMarks
       `,
     })
     .session(session);
