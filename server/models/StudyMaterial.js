@@ -2,10 +2,6 @@ const mongoose = require("mongoose");
 
 const studyMaterialSchema = new mongoose.Schema(
   {
-    // =========================================
-    // BASIC INFORMATION
-    // =========================================
-
     title: {
       type: String,
       required: true,
@@ -36,20 +32,13 @@ const studyMaterialSchema = new mongoose.Schema(
       index: true,
     },
 
-    // =========================================
-    // ACCESS
-    // =========================================
-
     isPaid: {
       type: Boolean,
       default: false,
       index: true,
     },
 
-    // =========================================
-    // CLOUDINARY
-    // =========================================
-
+    // Primary Cloudinary reference (kept for backward compatibility)
     publicId: {
       type: String,
       required: true,
@@ -70,9 +59,32 @@ const studyMaterialSchema = new mongoose.Schema(
       maxlength: 255,
     },
 
-    // =========================================
-    // AUDIT
-    // =========================================
+    // Bilingual PDF variants (English & Hindi for the same note)
+    englishPublicId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    englishOriginalName: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 255,
+    },
+
+    hindiPublicId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    hindiOriginalName: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 255,
+    },
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -86,10 +98,6 @@ const studyMaterialSchema = new mongoose.Schema(
   }
 );
 
-// =========================================
-// INDEXES
-// =========================================
-
 studyMaterialSchema.index({
   subject: 1,
   chapter: 1,
@@ -101,7 +109,4 @@ studyMaterialSchema.index({
   createdAt: -1,
 });
 
-module.exports = mongoose.model(
-  "StudyMaterial",
-  studyMaterialSchema
-);
+module.exports = mongoose.model("StudyMaterial", studyMaterialSchema);

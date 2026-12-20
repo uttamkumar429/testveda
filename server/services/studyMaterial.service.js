@@ -3,80 +3,61 @@ const cloudinary = require("../config/cloudinary");
 
 const StudyMaterial = require("../models/StudyMaterial");
 const ApiError = require("../utils/ApiError");
-const {
-  getStudentAccessStatus,
-} = require("./access.service");
+const { getStudentAccessStatus } = require("./access.service");
 
-// =========================================
-// CONSTANTS
-// =========================================
-
-const CLOUDINARY_FOLDER =
-  "testveda/study-materials";
-
+const CLOUDINARY_FOLDER = "testveda/study-materials";
 const SIGNED_URL_TTL_SECONDS = 10 * 60;
 
-// =========================================
-// HELPERS
-// =========================================
-
 const escapeRegex = (value = "") => {
-  return String(value).replace(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&"
-  );
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
-const normalizeString = (
-  value,
-  maxLength
-) => {
+const normalizeString = (value, maxLength) => {
   return String(value || "")
     .trim()
     .slice(0, maxLength);
 };
 
+const assertValidPdf = (file, label = "selected") => {
+  if (!file?.buffer) {
+    throw new ApiError(400, `Please select a valid ${label} PDF file.`);
+  }
+  const sig = file.buffer.subarray(0, 5).toString("ascii");
+  if (sig !== "%PDF-") {
+    throw new ApiError(400, `The ${label} file is not a valid PDF.`);
+  }
+};
+
 const uploadPdfBuffer = (file) => {
   return new Promise((resolve, reject) => {
-    const uploadStream =
-      cloudinary.uploader.upload_stream(
-        {
-          folder: CLOUDINARY_FOLDER,
-          resource_type: "raw",
-          type: "authenticated",
-          use_filename: true,
-          unique_filename: true,
-          overwrite: false,
-        },
-        (error, result) => {
-          if (error) {
-            reject(error);
-            return;
-          }
-
-          resolve(result);
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: CLOUDINARY_FOLDER,
+        resource_type: "raw",
+        type: "authenticated",
+        use_filename: true,
+        unique_filename: true,
+        overwrite: false,
+      },
+      (error, result) => {
+        if (error) {
+          reject(error);
+          return;
         }
-      );
-
+        resolve(result);
+      }
+    );
     uploadStream.end(file.buffer);
   });
 };
 
-const deleteCloudinaryPdf = async (
-  publicId
-) => {
-  if (!publicId) {
-    return;
-  }
-
+const deleteCloudinaryPdf = async (publicId) => {
+  if (!publicId) return;
   try {
-    await cloudinary.uploader.destroy(
-      publicId,
-      {
-        resource_type: "raw",
-        type: "authenticated",
-      }
-    );
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: "raw",
+      type: "authenticated",
+    });
   } catch (error) {
     console.error(
       "Study material Cloudinary delete failed:",
@@ -85,9 +66,7 @@ const deleteCloudinaryPdf = async (
   }
 };
 
-const generateSignedPdfUrl = (
-  publicId
-) => {
+const generateSignedPdfUrl = (publicId) => {
   if (!publicId) {
     throw new ApiError(
       500,
@@ -95,175 +74,139 @@ const generateSignedPdfUrl = (
     );
   }
 
-  const expiresAt =
-    Math.floor(Date.now() / 1000) +
-    SIGNED_URL_TTL_SECONDS;
+  const expiresAt = Math.floor(Date.now() / 1000) + SIGNED_URL_TTL_SECONDS;
 
   try {
-    return cloudinary.utils.private_download_url(
-      publicId,
-      "pdf",
-      {
-        resource_type: "raw",
-        type: "authenticated",
-        secure: true,
-        attachment: false,
-        expires_at: expiresAt,
-      }
-    );
+    return cloudinary.utils.private_download_url(publicId, "pdf", {
+      resource_type: "raw",
+      type: "authenticated",
+      secure: true,
+      attachment: false,
+      expires_at: expiresAt,
+    });
   } catch (error) {
     console.error(
       "Signed study material URL generation failed:",
       error?.message || error
     );
-
-    throw new ApiError(
-      500,
-      "Unable to generate study material access URL."
-    );
+    throw new ApiError(500, "Unable to generate study material access URL.");
   }
 };
 
-// =========================================
-// CREATE
-// =========================================
+const extractLanguageMeta = (material) => {
+  const enId = material.englishPublicId || (!material.hindiPublicId ? material.publicId : "");
+  const hiId = material.hindiPublicId || "";
+  const hasEnglish = Boolean(enId);
+  const hasHindi = Boolean(hiId);
+  const availableLanguages = [];
+  if (hasEnglish) availableLanguages.push("en");
+  if (hasHindi) availableLanguages.push("hi");
+  return { enId, hiId, hasEnglish, hasHindi, availableLanguages };
+};
 
+// =========================================
+// CREATE (Bilingual: English &/or Hindi PDF)
+// =========================================
 const createStudyMaterial = async ({
   title,
   description,
   subject,
   chapter,
   isPaid,
+  englishFile,
+  hindiFile,
   file,
   createdBy,
 }) => {
-  if (
-    !mongoose.isValidObjectId(
-      createdBy
-    )
-  ) {
+  if (!mongoose.isValidObjectId(createdBy)) {
+    throw new ApiError(400, "Invalid creator ID.");
+  }
+
+  const enFile = englishFile || file || null;
+  const hiFile = hindiFile || null;
+
+  if (!enFile && !hiFile) {
     throw new ApiError(
       400,
-      "Invalid creator ID."
+      "Please select at least one PDF file (English and/or Hindi)."
     );
   }
 
-  if (!file?.buffer) {
-    throw new ApiError(
-      400,
-      "Please select a PDF file."
-    );
-  }
+  if (enFile) assertValidPdf(enFile, "English");
+  if (hiFile) assertValidPdf(hiFile, "Hindi");
 
-  // PDF magic-header verification.
-  const fileSignature = file.buffer
-    .subarray(0, 5)
-    .toString("ascii");
-
-  if (fileSignature !== "%PDF-") {
-    throw new ApiError(
-      400,
-      "The selected file is not a valid PDF."
-    );
-  }
-
-  const normalizedTitle = normalizeString(
-    title || file.originalname,
-    150
-  );
-
-  const normalizedDescription =
-    normalizeString(
-      description,
-      500
-    );
-
-  const normalizedSubject =
-    normalizeString(
-      subject,
-      100
-    );
-
-  const normalizedChapter =
-    normalizeString(
-      chapter,
-      150
-    );
+  const fallbackName = enFile?.originalname || hiFile?.originalname || "";
+  const normalizedTitle = normalizeString(title || fallbackName, 150);
+  const normalizedDescription = normalizeString(description, 500);
+  const normalizedSubject = normalizeString(subject, 100);
+  const normalizedChapter = normalizeString(chapter, 150);
 
   if (!normalizedTitle) {
-    throw new ApiError(
-      400,
-      "Study material title is required."
-    );
+    throw new ApiError(400, "Study material title is required.");
   }
-
   if (!normalizedSubject) {
-    throw new ApiError(
-      400,
-      "Subject is required."
-    );
+    throw new ApiError(400, "Subject is required.");
   }
 
-  const paid =
-    String(isPaid) === "true" ||
-    isPaid === true;
+  const paid = String(isPaid) === "true" || isPaid === true;
 
-  let uploaded = null;
+  let uploadedEn = null;
+  let uploadedHi = null;
 
   try {
-    uploaded = await uploadPdfBuffer(file);
+    const [enRes, hiRes] = await Promise.all([
+      enFile ? uploadPdfBuffer(enFile) : Promise.resolve(null),
+      hiFile ? uploadPdfBuffer(hiFile) : Promise.resolve(null),
+    ]);
+    uploadedEn = enRes;
+    uploadedHi = hiRes;
 
-    if (!uploaded?.public_id) {
-      throw new ApiError(
-        500,
-        "PDF upload failed."
-      );
+    const englishPublicId = uploadedEn?.public_id || "";
+    const hindiPublicId = uploadedHi?.public_id || "";
+    const primaryPublicId = englishPublicId || hindiPublicId;
+
+    if (!primaryPublicId) {
+      throw new ApiError(500, "PDF upload failed.");
     }
 
-    const material =
-      await StudyMaterial.create({
-        title: normalizedTitle,
-        description:
-          normalizedDescription,
-        subject: normalizedSubject,
-        chapter: normalizedChapter,
-        isPaid: paid,
-        publicId:
-          uploaded.public_id,
-        resourceType: "raw",
-        originalName:
-          file.originalname,
-        createdBy,
-      });
+    const material = await StudyMaterial.create({
+      title: normalizedTitle,
+      description: normalizedDescription,
+      subject: normalizedSubject,
+      chapter: normalizedChapter,
+      isPaid: paid,
+      publicId: primaryPublicId,
+      resourceType: "raw",
+      originalName: enFile?.originalname || hiFile?.originalname || "",
+      englishPublicId,
+      englishOriginalName: enFile?.originalname || "",
+      hindiPublicId,
+      hindiOriginalName: hiFile?.originalname || "",
+      createdBy,
+    });
 
-    return material.toObject();
+    const obj = material.toObject();
+    const meta = extractLanguageMeta(obj);
+    return {
+      ...obj,
+      hasEnglish: meta.hasEnglish,
+      hasHindi: meta.hasHindi,
+      availableLanguages: meta.availableLanguages,
+    };
   } catch (error) {
-    if (uploaded?.public_id) {
-      await deleteCloudinaryPdf(
-        uploaded.public_id
-      );
-    }
+    if (uploadedEn?.public_id) await deleteCloudinaryPdf(uploadedEn.public_id);
+    if (uploadedHi?.public_id) await deleteCloudinaryPdf(uploadedHi.public_id);
 
-    if (error instanceof ApiError) {
-      throw error;
-    }
+    if (error instanceof ApiError) throw error;
 
-    console.error(
-      "Create study material failed:",
-      error?.message || error
-    );
-
-    throw new ApiError(
-      500,
-      "Unable to create study material."
-    );
+    console.error("Create study material failed:", error?.message || error);
+    throw new ApiError(500, "Unable to create study material.");
   }
 };
 
 // =========================================
 // ADMIN LIST
 // =========================================
-
 const getAdminStudyMaterials = async ({
   page = 1,
   limit = 10,
@@ -271,30 +214,14 @@ const getAdminStudyMaterials = async ({
   subject = "",
   isPaid,
 }) => {
-  const safePage = Math.max(
-    1,
-    Number(page) || 1
-  );
-
-  const safeLimit = Math.min(
-    50,
-    Math.max(1, Number(limit) || 10)
-  );
-
-  const skip =
-    (safePage - 1) * safeLimit;
-
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 10));
+  const skip = (safePage - 1) * safeLimit;
   const filter = {};
 
-  const normalizedSearch =
-    String(search || "").trim();
-
+  const normalizedSearch = String(search || "").trim();
   if (normalizedSearch) {
-    const searchRegex = new RegExp(
-      escapeRegex(normalizedSearch),
-      "i"
-    );
-
+    const searchRegex = new RegExp(escapeRegex(normalizedSearch), "i");
     filter.$or = [
       { title: searchRegex },
       { subject: searchRegex },
@@ -302,54 +229,52 @@ const getAdminStudyMaterials = async ({
     ];
   }
 
-  const normalizedSubject =
-    String(subject || "").trim();
-
+  const normalizedSubject = String(subject || "").trim();
   if (normalizedSubject) {
-    filter.subject = new RegExp(
-      `^${escapeRegex(
-        normalizedSubject
-      )}$`,
-      "i"
-    );
+    filter.subject = new RegExp(`^${escapeRegex(normalizedSubject)}$`, "i");
   }
 
-  if (
-    isPaid === true ||
-    isPaid === false
-  ) {
+  if (isPaid === true || isPaid === false) {
     filter.isPaid = isPaid;
   }
 
-  const [
-    materials,
-    total,
-  ] = await Promise.all([
+  const [materials, total] = await Promise.all([
     StudyMaterial.find(filter)
       .select(
-        "_id title description subject chapter isPaid originalName createdAt updatedAt"
+        "_id title description subject chapter isPaid originalName publicId englishPublicId englishOriginalName hindiPublicId hindiOriginalName createdAt updatedAt"
       )
-      .sort({
-        createdAt: -1,
-      })
+      .sort({ createdAt: -1 })
       .skip(skip)
       .limit(safeLimit)
       .lean(),
-
-    StudyMaterial.countDocuments(
-      filter
-    ),
+    StudyMaterial.countDocuments(filter),
   ]);
 
   return {
-    materials,
+    materials: materials.map((m) => {
+      const meta = extractLanguageMeta(m);
+      return {
+        _id: m._id,
+        title: m.title,
+        description: m.description,
+        subject: m.subject,
+        chapter: m.chapter,
+        isPaid: m.isPaid,
+        originalName: m.originalName,
+        englishOriginalName: m.englishOriginalName || "",
+        hindiOriginalName: m.hindiOriginalName || "",
+        hasEnglish: meta.hasEnglish,
+        hasHindi: meta.hasHindi,
+        availableLanguages: meta.availableLanguages,
+        createdAt: m.createdAt,
+        updatedAt: m.updatedAt,
+      };
+    }),
     pagination: {
       page: safePage,
       limit: safeLimit,
       total,
-      totalPages: Math.ceil(
-        total / safeLimit
-      ),
+      totalPages: Math.ceil(total / safeLimit),
     },
   };
 };
@@ -357,51 +282,22 @@ const getAdminStudyMaterials = async ({
 // =========================================
 // STUDENT LIST
 // =========================================
-
 const getStudentStudyMaterials = async (
   studentId,
-  {
-    page = 1,
-    limit = 12,
-    search = "",
-    subject = "",
-  } = {}
+  { page = 1, limit = 12, search = "", subject = "" } = {}
 ) => {
-  if (
-    !mongoose.isValidObjectId(
-      studentId
-    )
-  ) {
-    throw new ApiError(
-      400,
-      "Invalid student ID."
-    );
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new ApiError(400, "Invalid student ID.");
   }
 
-  const safePage = Math.max(
-    1,
-    Number(page) || 1
-  );
-
-  const safeLimit = Math.min(
-    50,
-    Math.max(1, Number(limit) || 12)
-  );
-
-  const skip =
-    (safePage - 1) * safeLimit;
-
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 12));
+  const skip = (safePage - 1) * safeLimit;
   const filter = {};
 
-  const normalizedSearch =
-    String(search || "").trim();
-
+  const normalizedSearch = String(search || "").trim();
   if (normalizedSearch) {
-    const searchRegex = new RegExp(
-      escapeRegex(normalizedSearch),
-      "i"
-    );
-
+    const searchRegex = new RegExp(escapeRegex(normalizedSearch), "i");
     filter.$or = [
       { title: searchRegex },
       { subject: searchRegex },
@@ -409,210 +305,151 @@ const getStudentStudyMaterials = async (
     ];
   }
 
-  const normalizedSubject =
-    String(subject || "").trim();
-
+  const normalizedSubject = String(subject || "").trim();
   if (normalizedSubject) {
-    filter.subject = new RegExp(
-      `^${escapeRegex(
-        normalizedSubject
-      )}$`,
-      "i"
-    );
+    filter.subject = new RegExp(`^${escapeRegex(normalizedSubject)}$`, "i");
   }
 
-  const [
-    materials,
-    total,
-    accessStatus,
-  ] = await Promise.all([
+  const [materials, total, accessStatus] = await Promise.all([
     StudyMaterial.find(filter)
       .select(
-        "_id title description subject chapter isPaid originalName createdAt"
+        "_id title description subject chapter isPaid originalName publicId englishPublicId hindiPublicId createdAt"
       )
-      .sort({
-        createdAt: -1,
-      })
+      .sort({ createdAt: -1 })
       .skip(skip)
       .limit(safeLimit)
       .lean(),
-
-    StudyMaterial.countDocuments(
-      filter
-    ),
-
-    getStudentAccessStatus(
-      studentId
-    ),
+    StudyMaterial.countDocuments(filter),
+    getStudentAccessStatus(studentId),
   ]);
 
   return {
-    materials: materials.map(
-      (material) => {
-        const allowed =
-          !material.isPaid ||
-          Boolean(
-            accessStatus.premiumAccess
-          );
-
-        return {
-          ...material,
-          accessAllowed: allowed,
-          accessType:
-            material.isPaid
-              ? allowed
-                ? accessStatus.accessType
-                : "SUBSCRIPTION_REQUIRED"
-              : "FREE",
-        };
-      }
-    ),
-
+    materials: materials.map((material) => {
+      const allowed = !material.isPaid || Boolean(accessStatus.premiumAccess);
+      const meta = extractLanguageMeta(material);
+      return {
+        _id: material._id,
+        title: material.title,
+        description: material.description,
+        subject: material.subject,
+        chapter: material.chapter,
+        isPaid: material.isPaid,
+        originalName: material.originalName,
+        createdAt: material.createdAt,
+        hasEnglish: meta.hasEnglish,
+        hasHindi: meta.hasHindi,
+        availableLanguages: meta.availableLanguages,
+        accessAllowed: allowed,
+        accessType: material.isPaid
+          ? allowed
+            ? accessStatus.accessType
+            : "SUBSCRIPTION_REQUIRED"
+          : "FREE",
+      };
+    }),
     pagination: {
       page: safePage,
       limit: safeLimit,
       total,
-      totalPages: Math.ceil(
-        total / safeLimit
-      ),
+      totalPages: Math.ceil(total / safeLimit),
     },
-
     access: {
       trial: accessStatus.trial,
-      subscription:
-        accessStatus.subscription,
-      premiumAccess:
-        accessStatus.premiumAccess,
-      accessType:
-        accessStatus.accessType,
+      subscription: accessStatus.subscription,
+      premiumAccess: accessStatus.premiumAccess,
+      accessType: accessStatus.accessType,
     },
   };
 };
 
 // =========================================
-// STUDENT SINGLE MATERIAL
+// STUDENT SINGLE MATERIAL (With Language Selection)
 // =========================================
-
-const getStudentStudyMaterial = async (
-  studentId,
-  materialId
-) => {
-  if (
-    !mongoose.isValidObjectId(
-      studentId
-    )
-  ) {
-    throw new ApiError(
-      400,
-      "Invalid student ID."
-    );
+const getStudentStudyMaterial = async (studentId, materialId, requestedLang) => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new ApiError(400, "Invalid student ID.");
+  }
+  if (!mongoose.isValidObjectId(materialId)) {
+    throw new ApiError(400, "Invalid study material ID.");
   }
 
-  if (
-    !mongoose.isValidObjectId(
-      materialId
-    )
-  ) {
-    throw new ApiError(
-      400,
-      "Invalid study material ID."
-    );
-  }
-
-  const material =
-    await StudyMaterial.findById(
-      materialId
-    ).lean();
-
+  const material = await StudyMaterial.findById(materialId).lean();
   if (!material) {
-    throw new ApiError(
-      404,
-      "Study material not found."
-    );
+    throw new ApiError(404, "Study material not found.");
   }
 
-  const accessStatus =
-    await getStudentAccessStatus(
-      studentId
-    );
-
-  if (
-    material.isPaid &&
-    !accessStatus.premiumAccess
-  ) {
+  const accessStatus = await getStudentAccessStatus(studentId);
+  if (material.isPaid && !accessStatus.premiumAccess) {
     throw new ApiError(
       403,
       "Premium access is required to open this study material."
     );
   }
 
-  const viewerUrl =
-    generateSignedPdfUrl(
-      material.publicId
-    );
+  const meta = extractLanguageMeta(material);
+  const viewerUrls = {};
+  if (meta.enId) viewerUrls.en = generateSignedPdfUrl(meta.enId);
+  if (meta.hiId) viewerUrls.hi = generateSignedPdfUrl(meta.hiId);
+
+  const normalizedLang = String(requestedLang || "").toLowerCase();
+  let activeLanguage = "en";
+  if (normalizedLang === "hi" && viewerUrls.hi) {
+    activeLanguage = "hi";
+  } else if (normalizedLang === "en" && viewerUrls.en) {
+    activeLanguage = "en";
+  } else if (viewerUrls.en) {
+    activeLanguage = "en";
+  } else if (viewerUrls.hi) {
+    activeLanguage = "hi";
+  }
+
+  const viewerUrl = viewerUrls[activeLanguage] || "";
 
   return {
     _id: material._id,
     title: material.title,
-    description:
-      material.description,
+    description: material.description,
     subject: material.subject,
     chapter: material.chapter,
     isPaid: material.isPaid,
-    originalName:
-      material.originalName,
+    originalName: material.originalName,
     createdAt: material.createdAt,
+    hasEnglish: meta.hasEnglish,
+    hasHindi: meta.hasHindi,
+    availableLanguages: meta.availableLanguages,
+    activeLanguage,
     viewerUrl,
-    expiresIn:
-      SIGNED_URL_TTL_SECONDS,
-    accessType:
-      material.isPaid
-        ? accessStatus.accessType
-        : "FREE",
+    viewerUrls,
+    expiresIn: SIGNED_URL_TTL_SECONDS,
+    accessType: material.isPaid ? accessStatus.accessType : "FREE",
   };
 };
 
 // =========================================
-// DELETE
+// DELETE (Deletes both English & Hindi PDFs)
 // =========================================
-
-const deleteStudyMaterial = async (
-  materialId
-) => {
-  if (
-    !mongoose.isValidObjectId(
-      materialId
-    )
-  ) {
-    throw new ApiError(
-      400,
-      "Invalid study material ID."
-    );
+const deleteStudyMaterial = async (materialId) => {
+  if (!mongoose.isValidObjectId(materialId)) {
+    throw new ApiError(400, "Invalid study material ID.");
   }
 
-  const material =
-    await StudyMaterial.findById(
-      materialId
-    );
-
+  const material = await StudyMaterial.findById(materialId);
   if (!material) {
-    throw new ApiError(
-      404,
-      "Study material not found."
-    );
+    throw new ApiError(404, "Study material not found.");
   }
 
-  await StudyMaterial.deleteOne({
-    _id: materialId,
-  });
+  await StudyMaterial.deleteOne({ _id: materialId });
 
-  await deleteCloudinaryPdf(
-    material.publicId
+  const idsToDelete = Array.from(
+    new Set(
+      [material.publicId, material.englishPublicId, material.hindiPublicId].filter(
+        Boolean
+      )
+    )
   );
+  await Promise.all(idsToDelete.map((pid) => deleteCloudinaryPdf(pid)));
 
-  return {
-    deletedId: materialId,
-  };
+  return { deletedId: materialId };
 };
 
 module.exports = {

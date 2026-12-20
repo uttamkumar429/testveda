@@ -114,31 +114,19 @@ useEffect(() => {
   };
 }, [search, subject, loadMaterials]);
 
-  const handleOpen = (
-    material
-  ) => {
+  const handleOpen = (material, lang = "") => {
     if (!material?._id) {
       return;
     }
 
-    if (
-      material.isPaid &&
-      !material.accessAllowed
-    ) {
-      toast.error(
-        "Premium access is required."
-      );
-
-      navigate(
-        "/student/subscription"
-      );
-
+    if (material.isPaid && !material.accessAllowed) {
+      toast.error("Premium access is required.");
+      navigate("/student/subscription");
       return;
     }
 
-    navigate(
-      `/student/study-materials/${material._id}`
-    );
+    const query = lang ? `?lang=${lang}` : "";
+    navigate(`/student/study-materials/${material._id}${query}`);
   };
 
   const handlePageChange = (
@@ -335,33 +323,62 @@ useEffect(() => {
                   ) : null}
                 </div>
 
-                <div className="mt-auto pt-6">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleOpen(
-                        material
-                      )
-                    }
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
-                  >
-                    {material.isPaid &&
-                    !material.accessAllowed ? (
-                      <>
-                        <Lock
-                          size={17}
-                        />
-                        Unlock Material
-                      </>
-                    ) : (
-                      <>
-                        <Unlock
-                          size={17}
-                        />
-                        Open PDF
-                      </>
+                <div className="mt-auto pt-6 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(material.hasEnglish ?? true) && (
+                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                        English
+                      </span>
                     )}
-                  </button>
+                    {material.hasHindi && (
+                      <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 dark:bg-orange-900/30 dark:text-orange-300">
+                        हिंदी
+                      </span>
+                    )}
+                  </div>
+
+                  {material.isPaid && !material.accessAllowed ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpen(material)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 font-semibold text-white transition hover:bg-amber-600"
+                    >
+                      <Lock size={17} />
+                      Unlock Material
+                    </button>
+                  ) : material.hasEnglish && material.hasHindi ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpen(material, "en")}
+                        className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        <Unlock size={15} />
+                        English
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpen(material, "hi")}
+                        className="flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
+                      >
+                        <Unlock size={15} />
+                        हिंदी
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleOpen(material, material.hasHindi && !material.hasEnglish ? "hi" : "en")
+                      }
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
+                    >
+                      <Unlock size={17} />
+                      {material.hasHindi && !material.hasEnglish
+                        ? "हिंदी PDF खोलें"
+                        : "Open PDF"}
+                    </button>
+                  )}
                 </div>
               </article>
             )

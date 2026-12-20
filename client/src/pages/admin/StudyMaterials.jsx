@@ -24,7 +24,8 @@ const initialForm = {
   subject: "",
   chapter: "",
   isPaid: false,
-  file: null,
+  englishFile: null,
+  hindiFile: null,
 };
 
 function StudyMaterials() {
@@ -140,8 +141,7 @@ useEffect(() => {
     if (type === "file") {
       setForm((previous) => ({
         ...previous,
-        file:
-          files?.[0] || null,
+        [name]: files?.[0] || null,
       }));
 
       return;
@@ -180,20 +180,20 @@ useEffect(() => {
         return;
       }
 
-      if (!form.file) {
+      if (!form.englishFile && !form.hindiFile) {
         toast.error(
-          "Please select a PDF file."
+          "Please select at least one PDF (English and/or Hindi)."
         );
         return;
       }
 
-      if (
-        form.file.type !==
-        "application/pdf"
-      ) {
-        toast.error(
-          "Only PDF files are allowed."
-        );
+      if (form.englishFile && form.englishFile.type !== "application/pdf") {
+        toast.error("English file must be a PDF.");
+        return;
+      }
+
+      if (form.hindiFile && form.hindiFile.type !== "application/pdf") {
+        toast.error("Hindi file must be a PDF.");
         return;
       }
 
@@ -230,10 +230,12 @@ useEffect(() => {
           String(form.isPaid)
         );
 
-        formData.append(
-          "file",
-          form.file
-        );
+        if (form.englishFile) {
+          formData.append("englishFile", form.englishFile);
+        }
+        if (form.hindiFile) {
+          formData.append("hindiFile", form.hindiFile);
+        }
 
         await adminStudyMaterialService.uploadMaterial(
           formData
@@ -418,19 +420,40 @@ useEffect(() => {
 
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  PDF File
+                  English Notes PDF
                 </label>
 
                 <input
                   type="file"
-                  name="file"
+                  name="englishFile"
                   accept="application/pdf,.pdf"
-                  onChange={
-                    handleChange
-                  }
-                  required
+                  onChange={handleChange}
                   className="block w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
                 />
+                {form.englishFile && (
+                  <p className="mt-1 text-xs text-emerald-600">
+                    Selected: {form.englishFile.name}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  Hindi Notes PDF (हिंदी नोट्स)
+                </label>
+
+                <input
+                  type="file"
+                  name="hindiFile"
+                  accept="application/pdf,.pdf"
+                  onChange={handleChange}
+                  className="block w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                />
+                {form.hindiFile && (
+                  <p className="mt-1 text-xs text-emerald-600">
+                    Selected: {form.hindiFile.name}
+                  </p>
+                )}
               </div>
 
               <div className="md:col-span-2">
@@ -600,11 +623,21 @@ useEffect(() => {
 
                               {material.chapter ? (
                                 <p className="text-sm text-slate-500">
-                                  {
-                                    material.chapter
-                                  }
+                                  {material.chapter}
                                 </p>
                               ) : null}
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {(material.hasEnglish ?? true) && (
+                                  <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                                    English
+                                  </span>
+                                )}
+                                {material.hasHindi && (
+                                  <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700">
+                                    हिंदी
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </td>
