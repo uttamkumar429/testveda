@@ -44,6 +44,7 @@ const announcementRoutes =
 const examRoutes = require("./routes/exam.routes");
 const studentDashboardRoutes = require("./routes/studentDashboard.routes");
 const studentExamRoutes = require("./routes/studentExam.routes");
+const studentHubRoutes = require("./routes/studentHub.routes");
 const adminRoutes = require("./routes/admin.routes");
 const systemSettingRoutes =
   require("./routes/systemSetting.routes");
@@ -185,6 +186,7 @@ app.use(
   notificationRoutes
 );
 
+app.use("/api/student/hub", studentHubRoutes);
 app.use("/api/student/dashboard", studentDashboardRoutes);
 app.use(
   "/api/student",

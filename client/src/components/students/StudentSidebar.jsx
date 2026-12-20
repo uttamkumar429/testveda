@@ -11,6 +11,10 @@ import {
   User,
   Settings,
   LogOut,
+  Layers,
+  Newspaper,
+  Medal,
+  Bookmark,
   X,
 } from "lucide-react";
 
@@ -26,6 +30,26 @@ const STUDENT_MENUS = [
     name: "Available Exams",
     icon: BookOpen,
     path: "/student/exams",
+  },
+  {
+    name: "Chapter Tests",
+    icon: Layers,
+    path: "/student/chapter-tests",
+  },
+  {
+    name: "Current Affairs",
+    icon: Newspaper,
+    path: "/student/current-affairs",
+  },
+  {
+    name: "Leaderboard",
+    icon: Medal,
+    path: "/student/leaderboard",
+  },
+  {
+    name: "Saved Questions",
+    icon: Bookmark,
+    path: "/student/bookmarks",
   },
   {
     name: "Study Material",

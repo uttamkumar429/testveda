@@ -8,6 +8,7 @@ import {
   Megaphone,
   Settings,
   LogOut,
+  Newspaper,
   X,
 } from "lucide-react";
 
@@ -68,6 +69,11 @@ function Sidebar({ isOpen = false, onClose }) {
       title: "Study Materials",
       icon: FileText,
       path: "/admin/study-materials",
+    },
+    {
+      title: "Current Affairs",
+      icon: Newspaper,
+      path: "/admin/current-affairs",
     },
     {
       title: "Results",

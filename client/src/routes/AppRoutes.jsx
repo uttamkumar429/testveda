@@ -40,6 +40,11 @@ import SubscriptionPage from "../pages/student/SubscriptionPage";
 import PYQ from "../pages/admin/PYQ";
 import PYQPage from "../pages/student/PYQPage";
 import PYQViewer from "../pages/student/PYQViewer";
+import ChapterTestsPage from "../pages/student/ChapterTestsPage";
+import CurrentAffairsPage from "../pages/student/CurrentAffairsPage";
+import LeaderboardPage from "../pages/student/LeaderboardPage";
+import SavedQuestionsPage from "../pages/student/SavedQuestionsPage";
+import AdminCurrentAffairs from "../pages/admin/AdminCurrentAffairs";
 import NotFoundPage from "../pages/NotFoundPage";
 
 function AppRoutes() {
@@ -151,6 +156,14 @@ function AppRoutes() {
             }
         />
         <Route
+            path="/admin/current-affairs"
+            element={
+                <RoleProtectedRoute allowedRoles={["admin", "superAdmin"]}>
+                <AdminCurrentAffairs />
+                </RoleProtectedRoute>
+            }
+        />
+        <Route
             path="/admin/students"
             element={
                <RoleProtectedRoute allowedRoles={["admin"]}>
@@ -257,6 +270,10 @@ function AppRoutes() {
                 />
 
                 <Route path="exams" element={<StudentExams />} />
+                <Route path="chapter-tests" element={<ChapterTestsPage />} />
+                <Route path="current-affairs" element={<CurrentAffairsPage />} />
+                <Route path="leaderboard" element={<LeaderboardPage />} />
+                <Route path="bookmarks" element={<SavedQuestionsPage />} />
 
                 <Route
                     path="exam/instructions"
