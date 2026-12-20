@@ -63,10 +63,9 @@ function ResultHistoryRow({ result }) {
         <button
           type="button"
           onClick={() => navigate(`/student/result/${attemptId}`)}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:scale-105 hover:bg-blue-700"
         >
           View Result
-          hover:scale-105
         </button>
       </td>
     </tr>
