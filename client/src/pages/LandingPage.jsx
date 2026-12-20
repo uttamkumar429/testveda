@@ -5,10 +5,8 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
-  FileSpreadsheet,
   Globe,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   Timer,
   Zap,
@@ -42,20 +40,6 @@ const FEATURES = [
     description:
       "Access chapter-wise PDF notes and Previous Year Questions directly inside the student portal without leaving the app.",
     accent: "bg-amber-50 text-amber-600",
-  },
-  {
-    icon: FileSpreadsheet,
-    title: "Bulk Excel Question Import",
-    description:
-      "Coaching admins can upload dozens of bilingual questions in seconds using a formatted Excel template.",
-    accent: "bg-purple-50 text-purple-600",
-  },
-  {
-    icon: Smartphone,
-    title: "Mobile & Desktop Ready",
-    description:
-      "Designed to work smoothly on smartphones, tablets, and laptops so students can practice anywhere.",
-    accent: "bg-rose-50 text-rose-600",
   },
 ];
 
@@ -224,7 +208,7 @@ function LandingPage() {
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
             {FEATURES.map((item) => {
               const Icon = item.icon;
               return (
