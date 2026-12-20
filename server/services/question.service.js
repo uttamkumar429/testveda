@@ -47,6 +47,7 @@ const buildSearchRegex = (search) => {
 };
 
 const normalizeQuestionData = (data = {}) => ({
+  targetExam: normalizeString(data.targetExam),
   subject: normalizeString(data.subject),
   chapter: normalizeString(data.chapter),
 
@@ -146,6 +147,7 @@ const getAllQuestions = async (
   page = DEFAULT_PAGE,
   limit = DEFAULT_LIMIT,
   search = "",
+  targetExam = "",
   subject = "",
   chapter = "",
   difficulty = "",

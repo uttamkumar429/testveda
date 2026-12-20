@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { EXAM_PREFERENCE_GROUPS } from "../../constants/examPreferences";
 
 function QuestionForm({
   mode = "create",
@@ -14,6 +15,7 @@ function QuestionForm({
     formState: { errors },
   } = useForm({
     defaultValues: {
+      targetExam: "",
       subject: "",
       chapter: "",
       difficulty: "Easy",
@@ -38,6 +40,7 @@ function QuestionForm({
   useEffect(() => {
     if (initialValues) {
       reset({
+        targetExam: initialValues.targetExam ?? "",
         subject: initialValues.subject ?? "",
         chapter: initialValues.chapter ?? "",
         difficulty: initialValues.difficulty ?? "Easy",
@@ -173,6 +176,31 @@ function QuestionForm({
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <label className={labelClass}>
+              Target Exam <span className="text-red-500">*</span>
+            </label>
+            <select
+              {...register("targetExam", {
+                required: "Target Exam is required for Chapter Tests filtering",
+              })}
+              disabled={loading}
+              className={inputClass}
+            >
+              <option value="">-- Select Target Exam --</option>
+              {EXAM_PREFERENCE_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {(group.options || []).map((exam) => (
+                    <option key={exam} value={exam}>
+                      {exam}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {renderError(errors.targetExam)}
+          </div>
+
           <div>
             <label className={labelClass}>
               Subject <span className="text-red-500">*</span>

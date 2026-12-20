@@ -26,6 +26,7 @@ const formatDuration = (sec = 0) => {
 function ChapterTestsPage() {
   const [subjects, setSubjects] = useState([]);
   const [chapters, setChapters] = useState([]);
+  const [preferredExam, setPreferredExam] = useState("");
   const [loading, setLoading] = useState(true);
   const [selectedSubject, setSelectedSubject] = useState("All");
   const [search, setSearch] = useState("");
@@ -49,6 +50,7 @@ function ChapterTestsPage() {
         setLoading(true);
         const res = await studentHubService.getChapters();
         if (active) {
+          setPreferredExam(res.preferredExam || "");
           setSubjects(res.subjects || []);
           setChapters(res.chapters || []);
         }
@@ -429,8 +431,13 @@ function ChapterTestsPage() {
             </h1>
             <p className="mt-1 text-sm text-blue-100">
               Pick any chapter for quick bilingual practice with instant
-              answers & explanations.
+              answers &amp; explanations.
             </p>
+            {preferredExam && (
+              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">
+                Your Exam Preference: {preferredExam}
+              </div>
+            )}
           </div>
 
           {/* Quick Config Controls */}

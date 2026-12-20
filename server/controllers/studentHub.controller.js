@@ -16,8 +16,36 @@ const BookmarkedQuestion = require("../models/BookmarkedQuestion");
 // 1. CHAPTER TESTS (TOPIC-WISE PRACTICE)
 // =====================================
 
+const escapeExamRegex = (value = "") =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const getStudentPreferredExam = async (studentId) => {
+  const profile = await Profile.findOne({ userId: studentId })
+    .select("preferredExam")
+    .lean();
+  return String(profile?.preferredExam || "").trim();
+};
+
 exports.getChapters = asyncHandler(async (req, res) => {
+  const preferredExam = await getStudentPreferredExam(req.user._id);
+
+  // Strict exam-preference filtering: if no exam preference is set, return empty
+  if (!preferredExam) {
+    return successResponse(res, 200, "Chapters fetched successfully.", {
+      preferredExam: "",
+      subjects: [],
+      chapters: [],
+    });
+  }
+
+  const examRegex = new RegExp(`^${escapeExamRegex(preferredExam)}$`, "i");
+
   const chapters = await Question.aggregate([
+    {
+      $match: {
+        targetExam: examRegex,
+      },
+    },
     {
       $group: {
         _id: { subject: "$subject", chapter: "$chapter" },
@@ -50,6 +78,7 @@ exports.getChapters = asyncHandler(async (req, res) => {
   const subjects = [...new Set(chapters.map((c) => c.subject).filter(Boolean))];
 
   return successResponse(res, 200, "Chapters fetched successfully.", {
+    preferredExam,
     subjects,
     chapters,
   });
@@ -62,11 +91,18 @@ exports.getChapterPracticeQuestions = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Subject and chapter are required.");
   }
 
+  const preferredExam = await getStudentPreferredExam(req.user._id);
+  if (!preferredExam) {
+    throw new ApiError(400, "Please set your Exam Preference in your Profile first.");
+  }
+
+  const examRegex = new RegExp(`^${escapeExamRegex(preferredExam)}$`, "i");
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || 10));
 
   const questions = await Question.aggregate([
     {
       $match: {
+        targetExam: examRegex,
         subject: String(subject).trim(),
         chapter: String(chapter).trim(),
       },

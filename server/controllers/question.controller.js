@@ -71,6 +71,11 @@ exports.getAllQuestions = asyncHandler(
         ? req.query.search
         : "";
 
+    const targetExam =
+      typeof req.query.targetExam === "string"
+        ? req.query.targetExam
+        : "";
+
     const subject =
       typeof req.query.subject === "string"
         ? req.query.subject
@@ -101,6 +106,7 @@ exports.getAllQuestions = asyncHandler(
         page,
         limit,
         search,
+        targetExam,
         subject,
         chapter,
         difficulty,
@@ -239,6 +245,7 @@ exports.downloadBulkTemplate = asyncHandler(async (req, res) => {
   const sheet = workbook.addWorksheet("Questions");
 
   sheet.columns = [
+    { header: "targetExam", key: "targetExam", width: 24 },
     { header: "subject", key: "subject", width: 16 },
     { header: "chapter", key: "chapter", width: 20 },
     { header: "difficulty", key: "difficulty", width: 12 },
@@ -262,6 +269,7 @@ exports.downloadBulkTemplate = asyncHandler(async (req, res) => {
   sheet.getRow(1).font = { bold: true };
 
   sheet.addRow({
+    targetExam: "Class 10th (Board Exam)",
     subject: "Physics",
     chapter: "Magnetism",
     difficulty: "Medium",
@@ -341,6 +349,7 @@ exports.bulkImportQuestions = asyncHandler(async (req, res) => {
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
     const row = sheet.getRow(rowNumber);
 
+    const targetExam = getField(row, "targetExam") || String(req.body?.targetExam || "").trim();
     const subject = getField(row, "subject");
     const chapter = getField(row, "chapter");
     const rawDifficulty = getField(row, "difficulty") || "Medium";
@@ -413,6 +422,7 @@ exports.bulkImportQuestions = asyncHandler(async (req, res) => {
     }
 
     validDocs.push({
+      targetExam,
       subject,
       chapter,
       difficulty,

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const questionSchema = new mongoose.Schema(
   {
+    targetExam: { type: String, default: "", trim: true, index: true },
     subject: { type: String, required: true, trim: true, index: true },
     chapter: { type: String, required: true, trim: true },
     difficulty: {
