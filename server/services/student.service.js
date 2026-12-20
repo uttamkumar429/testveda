@@ -3,27 +3,23 @@ const ExamAttempt = require("../models/ExamAttempt");
 const TestSnapshot = require("../models/TestSnapshot");
 const Profile = require("../models/Profile");
 
+const escapeExamRegex = (value = "") =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const buildExamPreferenceFilter = async (studentId) => {
   const profile = await Profile.findOne({ userId: studentId })
     .select("preferredExam")
     .lean();
   const preferredExam = String(profile?.preferredExam || "").trim();
 
-  // If student selected an Exam Preference, show tests for that exam + general tests (empty targetExam).
-  // If student has not selected one yet, only show general tests.
+  // Strictly show only tests matching the student's selected Exam Preference.
+  // If no Exam Preference is set, return a filter that matches nothing.
   const examFilter = preferredExam
     ? {
-        $or: [
-          { targetExam: preferredExam },
-          { targetExam: "" },
-          { targetExam: { $exists: false } },
-        ],
+        targetExam: new RegExp(`^${escapeExamRegex(preferredExam)}$`, "i"),
       }
     : {
-        $or: [
-          { targetExam: "" },
-          { targetExam: { $exists: false } },
-        ],
+        targetExam: "__NO_EXAM_PREFERENCE_SET__",
       };
 
   return { preferredExam, examFilter };
@@ -130,7 +126,7 @@ const getDashboard = async (studentId) => {
 
     TestSnapshot.find(activeQuery)
       .select(
-        "_id title subject duration totalMarks totalQuestions startTime endTime isPaid price"
+        "_id title subject targetExam mockType duration totalMarks totalQuestions startTime endTime isPaid price"
       )
       .sort({ startTime: 1 })
       .limit(5)
@@ -313,7 +309,7 @@ const getAvailableExams = async (studentId) => {
   const exams =
     await TestSnapshot.find(query)
       .select(
-        "_id title subject duration totalMarks totalQuestions startTime endTime isPaid price"
+        "_id title subject targetExam mockType duration totalMarks totalQuestions startTime endTime isPaid price"
       )
       .sort({
         startTime: 1,

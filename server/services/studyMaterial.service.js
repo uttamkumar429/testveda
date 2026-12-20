@@ -400,14 +400,23 @@ const getStudentStudyMaterials = async (
       ],
     });
   } else {
-    andClauses.push({
-      $or: [
-        { examCategories: "ALL" },
-        { examCategory: "ALL" },
-        { examCategory: "" },
-        { examCategory: { $exists: false } },
-      ],
-    });
+    const accessStatus = await getStudentAccessStatus(studentId);
+    return {
+      preferredExam: "",
+      materials: [],
+      pagination: {
+        page: safePage,
+        limit: safeLimit,
+        total: 0,
+        totalPages: 0,
+      },
+      access: {
+        trial: accessStatus.trial,
+        subscription: accessStatus.subscription,
+        premiumAccess: accessStatus.premiumAccess,
+        accessType: accessStatus.accessType,
+      },
+    };
   }
 
   const normalizedSearch = String(search || "").trim();

@@ -3,6 +3,7 @@ const ExamAttempt = require("../models/ExamAttempt");
 const calculateExamStatus = require("../utils/examStatus");
 const mongoose = require("mongoose");
 const User = require("../models/User");
+const Profile = require("../models/Profile");
 const ApiError = require("../utils/ApiError");
 const StudentAnswer = require("../models/StudentAnswer");
 const { hasPremiumAccess } = require("./access.service");
@@ -40,10 +41,27 @@ const getAvailableExams = async (
   // FILTER
   // =====================================
 
+    const profile = await Profile.findOne({ userId: studentId })
+      .select("preferredExam")
+      .lean();
+    const preferredExam = String(profile?.preferredExam || "").trim();
+
+    if (!preferredExam) {
+      return {
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+        exams: [],
+      };
+    }
+
+    const escapedPref = preferredExam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const filter = {
         publishedAt: {
             $exists: true,
         },
+        targetExam: new RegExp(`^${escapedPref}$`, "i"),
     };
 
   if (subject) {

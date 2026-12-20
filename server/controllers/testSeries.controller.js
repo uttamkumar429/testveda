@@ -43,28 +43,46 @@ const sanitizeSeriesTests = (testsInput) => {
   return clean.sort((a, b) => a.order - b.order);
 };
 
-// GET /api/test-series (Student / Admin)
+const escapeRegex = (value = "") =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// GET /api/test-series (Student / Admin — Strictly Scoped to Student Exam Preference)
 exports.listPublishedSeries = async (req, res, next) => {
   try {
     const { examCategory = "", search = "" } = req.query;
+    const isAdmin = req.user?.role === "admin";
+
+    const profile = await Profile.findOne({ userId: req.user._id })
+      .select("preferredExam")
+      .lean();
+    const preferredExam = String(profile?.preferredExam || "").trim();
+
+    if (!isAdmin && !preferredExam) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          items: [],
+          categories: [],
+          preferredExam: "",
+        },
+      });
+    }
+
     const filter = { isPublished: true };
-    if (examCategory && examCategory !== "All" && examCategory !== "My Exam") {
+    if (!isAdmin) {
+      filter.examCategory = new RegExp(`^${escapeRegex(preferredExam)}$`, "i");
+    } else if (examCategory && examCategory !== "All" && examCategory !== "My Exam") {
       filter.examCategory = examCategory;
     }
 
-    const [profile, seriesDocs] = await Promise.all([
-      Profile.findOne({ userId: req.user._id }).select("preferredExam").lean(),
-      TestSeries.find(filter)
-        .populate({
-          path: "tests.snapshotId",
-          select:
-            "title subject targetExam isPaid price duration totalMarks totalQuestions startTime endTime",
-        })
-        .sort({ createdAt: -1 })
-        .lean(),
-    ]);
-
-    const preferredExam = profile?.preferredExam || "";
+    const seriesDocs = await TestSeries.find(filter)
+      .populate({
+        path: "tests.snapshotId",
+        select:
+          "title subject targetExam isPaid price duration totalMarks totalQuestions startTime endTime",
+      })
+      .sort({ createdAt: -1 })
+      .lean();
 
     // Gather all snapshotIds referenced across series
     const allSnapshotIds = [];
@@ -217,6 +235,25 @@ exports.getSeriesDetail = async (req, res, next) => {
         success: false,
         message: "Test Series not found.",
       });
+    }
+
+    if (req.user?.role !== "admin") {
+      const profile = await Profile.findOne({ userId: req.user._id })
+        .select("preferredExam")
+        .lean();
+      const preferredExam = String(profile?.preferredExam || "").trim();
+      if (
+        !preferredExam ||
+        String(series.examCategory || "").trim().toLowerCase() !==
+          preferredExam.toLowerCase()
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: preferredExam
+            ? `This test series is for ${series.examCategory}, not ${preferredExam}. Update your Exam Preference in Profile to access it.`
+            : "Please set your Exam Preference in Profile to access exam-specific test series.",
+        });
+      }
     }
 
     const validTests = (series.tests || [])

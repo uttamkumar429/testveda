@@ -84,7 +84,6 @@ function MockTestsPage() {
 
   const [lengthFilter, setLengthFilter] = useState("ALL");
   const [priceFilter, setPriceFilter] = useState("ALL"); // ALL | FREE | PAID
-  const [examFilter, setExamFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [paymentExamId, setPaymentExamId] = useState(null);
 
@@ -96,14 +95,6 @@ function MockTestsPage() {
   }, [dispatch, profile]);
 
   const preferredExam = profile?.preferredExam || "";
-
-  const examCategories = useMemo(() => {
-    const set = new Set();
-    exams.forEach((e) => {
-      if (e.targetExam) set.add(e.targetExam);
-    });
-    return Array.from(set);
-  }, [exams]);
 
   const counts = useMemo(() => {
     const c = { ALL: exams.length, FULL_LENGTH: 0, HALF_LENGTH: 0, SECTIONAL: 0 };
@@ -121,16 +112,13 @@ function MockTestsPage() {
       if (lengthFilter !== "ALL" && mt !== lengthFilter) return false;
       if (priceFilter === "FREE" && exam.isPaid) return false;
       if (priceFilter === "PAID" && !exam.isPaid) return false;
-      if (examFilter !== "ALL" && (exam.targetExam || "General") !== examFilter) {
-        return false;
-      }
       if (q) {
         const hay = `${exam.title} ${exam.subject} ${exam.targetExam || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [exams, lengthFilter, priceFilter, examFilter, search]);
+  }, [exams, lengthFilter, priceFilter, search]);
 
   const handleStartOrUnlock = async (exam) => {
     if (!exam?._id) return;
@@ -319,24 +307,27 @@ function MockTestsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {preferredExam && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-              <Sparkles size={12} /> {preferredExam}
-            </span>
-          )}
-          {examCategories.length > 1 && (
-            <select
-              value={examFilter}
-              onChange={(e) => setExamFilter(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-500"
+          {preferredExam ? (
+            <>
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                <Sparkles size={12} /> {preferredExam}
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate("/student/profile")}
+                className="rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
+              >
+                Change Exam
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/student/profile")}
+              className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600"
             >
-              <option value="ALL">All Exams</option>
-              {examCategories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              Set Exam Preference
+            </button>
           )}
         </div>
       </div>
@@ -355,11 +346,22 @@ function MockTestsPage() {
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <FileCheck2 size={40} className="mx-auto text-slate-300" />
           <h3 className="mt-3 text-base font-semibold text-slate-800">
-            No mock tests found
+            {preferredExam
+              ? `No mock tests available for ${preferredExam} yet`
+              : "Set your Exam Preference first"}
           </h3>
           <p className="mt-1 text-sm text-slate-500">
-            Try switching between Full Length, Half Length, or Free/Paid filters.
+            {preferredExam
+              ? `Only mock tests for ${preferredExam} are shown here. Try clearing filters or check back soon.`
+              : "Select your target exam in Profile to see exam-specific mock tests."}
           </p>
+          <button
+            type="button"
+            onClick={() => navigate("/student/profile")}
+            className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+          >
+            {preferredExam ? "Change Exam Preference" : "Set Exam Preference"}
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">

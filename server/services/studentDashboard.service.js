@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
 const User = require("../models/User");
+const Profile = require("../models/Profile");
 const TestSnapshot = require("../models/TestSnapshot");
 const ExamAttempt = require("../models/ExamAttempt");
 const ApiError = require("../utils/ApiError");
@@ -52,8 +53,17 @@ const getDashboard = async (studentId) => {
   // UPCOMING EXAMS
   // --------------------------------------------------
 
+  const profile = await Profile.findOne({ userId: studentObjectId })
+    .select("preferredExam")
+    .lean();
+  const preferredExam = String(profile?.preferredExam || "").trim();
+  const examFilter = preferredExam
+    ? { targetExam: new RegExp(`^${preferredExam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }
+    : { targetExam: "__NO_EXAM_PREFERENCE_SET__" };
+
   const upcomingQuery = {
     startTime: { $gt: now },
+    ...examFilter,
   };
 
   if (submittedSnapshotIds.length > 0) {
@@ -69,6 +79,7 @@ const getDashboard = async (studentId) => {
   const activeQuery = {
     startTime: { $lte: now },
     endTime: { $gte: now },
+    ...examFilter,
   };
 
   if (submittedSnapshotIds.length > 0) {
