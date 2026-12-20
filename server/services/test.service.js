@@ -115,19 +115,8 @@ const processQuestions = async (questionIds) => {
     );
   }
 
-  // Same Subject Check
-  const subject = questions[0].subject;
-
-  const differentSubject = questions.find(
-    (q) => q.subject !== subject
-  );
-
-  if (differentSubject) {
-    throw new ApiError(
-        400,
-        "All selected questions must belong to the same subject."
-    );
-  }
+  // Multi-subject full-length mock tests (e.g., SSC CGL, Railway, BPSC) are allowed;
+  // questions may span multiple subjects within a single test.
 
   // Calculate Marks
   const totalMarks = questions.reduce(
