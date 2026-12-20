@@ -9,7 +9,7 @@ import StudentStats from "../../components/students/dashboard/StudentStats";
 import UpcomingExams from "../../components/students/dashboard/UpcomingExams";
 import RecentResultTable from "../../components/students/dashboard/RecentResultTable";
 import PerformanceChart from "../../components/students/dashboard/PerformanceChart";
-import QuickActions from "../../components/students/dashboard/QuickActions";
+import ExamPrepHub from "../../components/students/dashboard/ExamPrepHub";
 import AnnouncementCard from "../../components/students/dashboard/AnnouncementCard";
 
 import {
@@ -83,7 +83,7 @@ const {
         onNavigate={navigate}
       />
 
-      <QuickActions />
+      <ExamPrepHub stats={stats} />
 
       <UpcomingExams
         exams={upcoming}

@@ -42,7 +42,7 @@ function StudentLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-100 transition-colors duration-200 dark:bg-slate-950">
+    <div className="flex h-screen overflow-hidden bg-slate-100 transition-colors duration-200 dark:bg-slate-950">
       {/* ================================= */}
       {/* SIDEBAR (Drawer on mobile, Sticky on desktop) */}
       {/* ================================= */}
@@ -56,7 +56,7 @@ function StudentLayout() {
       {/* MAIN CONTENT */}
       {/* ================================= */}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <StudentTopbar onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="flex-1 overflow-y-auto p-4 pb-24 transition-colors duration-200 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 dark:bg-slate-950">

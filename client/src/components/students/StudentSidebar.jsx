@@ -139,7 +139,7 @@ function StudentSidebar({ isOpen = false, onClose }) {
 
       <aside
         aria-label="Student Navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 lg:shadow-sm dark:border-slate-800 dark:bg-slate-950 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 ease-out lg:static lg:h-full lg:z-auto lg:translate-x-0 lg:shadow-sm dark:border-slate-800 dark:bg-slate-950 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >

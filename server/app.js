@@ -202,7 +202,7 @@ app.use(
 );
 // app.use(errorHandler);
 // Swagger Documentation
-if(process.env.NODE_ENV!=="production"){
+if(process.env.NODE_ENV !=="production"){
 
   app.use(
   "/api/docs",

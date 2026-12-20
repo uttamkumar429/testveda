@@ -13,7 +13,7 @@ function DashboardLayout({ children }) {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen bg-slate-100">
+    <div className="flex h-screen overflow-hidden bg-slate-100">
       {/* Sidebar */}
       <Sidebar
         isOpen={sidebarOpen}
@@ -21,7 +21,7 @@ function DashboardLayout({ children }) {
       />
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Mobile Admin Header */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
           <div className="flex items-center gap-3">
