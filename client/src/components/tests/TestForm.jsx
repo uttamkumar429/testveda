@@ -30,6 +30,7 @@ const getInitialFormData = (initialValues) => ({
   title: initialValues?.title || "",
   subject: initialValues?.subject || "",
   targetExam: initialValues?.targetExam || "",
+  mockType: initialValues?.mockType || "FULL_LENGTH",
   description:
     initialValues?.description || "",
   isPaid: Boolean(initialValues?.isPaid),
@@ -297,6 +298,7 @@ function TestForm({
     subject: formData.subject.trim(),
 
     targetExam: String(formData.targetExam || "").trim(),
+    mockType: formData.mockType || "FULL_LENGTH",
 
     description: formData.description.trim(),
 
@@ -456,6 +458,27 @@ function TestForm({
 
         <p className="mt-1.5 text-xs text-slate-500">
           Select a specific exam so only students with this Exam Preference in their profile see this test.
+        </p>
+      </div>
+
+      {/* Mock Test Length / Format */}
+      <div>
+        <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+          Mock Test Format
+        </label>
+        <select
+          name="mockType"
+          value={formData.mockType || "FULL_LENGTH"}
+          onChange={handleChange}
+          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        >
+          <option value="FULL_LENGTH">Full Length Mock Test</option>
+          <option value="HALF_LENGTH">Half Length Mock Test</option>
+          <option value="SECTIONAL">Sectional / Subject Mock</option>
+          <option value="GENERAL">General Practice Test</option>
+        </select>
+        <p className="mt-1 text-xs text-slate-500">
+          Students can filter Full Length and Half Length mock tests in the Mock Tests section.
         </p>
       </div>
 

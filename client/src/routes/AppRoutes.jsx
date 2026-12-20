@@ -47,6 +47,7 @@ import SavedQuestionsPage from "../pages/student/SavedQuestionsPage";
 import AdminCurrentAffairs from "../pages/admin/AdminCurrentAffairs";
 import HelpCentrePage from "../pages/student/HelpCentrePage";
 import AdminSupportTickets from "../pages/admin/AdminSupportTickets";
+import MockTestsPage from "../pages/student/MockTestsPage";
 import TestSeriesPage from "../pages/student/TestSeriesPage";
 import TestSeriesDetailPage from "../pages/student/TestSeriesDetailPage";
 import AdminTestSeries from "../pages/admin/AdminTestSeries";
@@ -291,6 +292,7 @@ function AppRoutes() {
                 />
 
                 <Route path="exams" element={<StudentExams />} />
+                <Route path="mock-tests" element={<MockTestsPage />} />
                 <Route path="test-series" element={<TestSeriesPage />} />
                 <Route path="test-series/:id" element={<TestSeriesDetailPage />} />
                 <Route path="chapter-tests" element={<ChapterTestsPage />} />

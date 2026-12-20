@@ -122,7 +122,7 @@ const getDashboard = async (studentId) => {
   ] = await Promise.all([
     TestSnapshot.find(upcomingQuery)
       .select(
-        "_id title subject targetExam duration totalMarks totalQuestions startTime endTime isPaid price"
+        "_id title subject targetExam mockType duration totalMarks totalQuestions startTime endTime isPaid price"
       )
       .sort({ startTime: 1 })
       .limit(5)

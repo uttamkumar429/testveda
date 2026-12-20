@@ -21,6 +21,12 @@ const testSchema = new mongoose.Schema(
       default: "",
       index: true,
     },
+    mockType: {
+      type: String,
+      enum: ["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL", "GENERAL"],
+      default: "FULL_LENGTH",
+      index: true,
+    },
 
     description: {
       type: String,

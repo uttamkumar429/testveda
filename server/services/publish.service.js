@@ -64,6 +64,7 @@ const publishTest = async (testId) => {
     subject: test.subject,
 
     targetExam: String(test.targetExam || "").trim(),
+    mockType: test.mockType || "FULL_LENGTH",
 
     isPaid: Boolean(test.isPaid),
 

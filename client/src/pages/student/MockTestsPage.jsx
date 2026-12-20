@@ -1,0 +1,489 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "sonner";
+import {
+  FileCheck2,
+  Search,
+  Clock,
+  BookOpen,
+  Award,
+  Lock,
+  PlayCircle,
+  Sparkles,
+  CalendarClock,
+  CheckCircle2,
+  Crown,
+} from "lucide-react";
+
+import { fetchAvailableExams } from "../../redux/studentExam/examThunk";
+import { fetchProfile } from "../../redux/studentProfile/profileThunk";
+import {
+  selectAvailableExams,
+  selectExamLoading,
+} from "../../redux/studentExam/examSelectors";
+import paymentService from "../../services/paymentService";
+
+const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+
+const loadRazorpay = () =>
+  new Promise((resolve, reject) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector(
+      `script[src="${RAZORPAY_SCRIPT_URL}"]`
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true), { once: true });
+      existing.addEventListener("error", reject, { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SCRIPT_URL;
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => reject(new Error("Unable to load Razorpay checkout."));
+    document.body.appendChild(script);
+  });
+
+const LENGTH_TABS = [
+  { id: "ALL", label: "All Mocks" },
+  { id: "FULL_LENGTH", label: "Full Length" },
+  { id: "HALF_LENGTH", label: "Half Length" },
+  { id: "SECTIONAL", label: "Sectional" },
+];
+
+const MOCK_TYPE_META = {
+  FULL_LENGTH: {
+    label: "Full Length",
+    cls: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  HALF_LENGTH: {
+    label: "Half Length",
+    cls: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  },
+  SECTIONAL: {
+    label: "Sectional",
+    cls: "bg-purple-50 text-purple-700 border-purple-200",
+  },
+  GENERAL: {
+    label: "Practice Mock",
+    cls: "bg-slate-100 text-slate-700 border-slate-200",
+  },
+};
+
+function MockTestsPage() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const exams = useSelector(selectAvailableExams) || [];
+  const profile = useSelector((state) => state.studentProfile?.profile);
+  const loading = useSelector(selectExamLoading);
+
+  const [lengthFilter, setLengthFilter] = useState("ALL");
+  const [priceFilter, setPriceFilter] = useState("ALL"); // ALL | FREE | PAID
+  const [examFilter, setExamFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [paymentExamId, setPaymentExamId] = useState(null);
+
+  useEffect(() => {
+    dispatch(fetchAvailableExams());
+    if (!profile) {
+      dispatch(fetchProfile());
+    }
+  }, [dispatch, profile]);
+
+  const preferredExam = profile?.preferredExam || "";
+
+  const examCategories = useMemo(() => {
+    const set = new Set();
+    exams.forEach((e) => {
+      if (e.targetExam) set.add(e.targetExam);
+    });
+    return Array.from(set);
+  }, [exams]);
+
+  const counts = useMemo(() => {
+    const c = { ALL: exams.length, FULL_LENGTH: 0, HALF_LENGTH: 0, SECTIONAL: 0 };
+    exams.forEach((e) => {
+      const mt = e.mockType || "FULL_LENGTH";
+      if (mt in c) c[mt] += 1;
+    });
+    return c;
+  }, [exams]);
+
+  const filteredMocks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return exams.filter((exam) => {
+      const mt = exam.mockType || "FULL_LENGTH";
+      if (lengthFilter !== "ALL" && mt !== lengthFilter) return false;
+      if (priceFilter === "FREE" && exam.isPaid) return false;
+      if (priceFilter === "PAID" && !exam.isPaid) return false;
+      if (examFilter !== "ALL" && (exam.targetExam || "General") !== examFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${exam.title} ${exam.subject} ${exam.targetExam || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [exams, lengthFilter, priceFilter, examFilter, search]);
+
+  const handleStartOrUnlock = async (exam) => {
+    if (!exam?._id) return;
+
+    if (!exam.isPaid || exam.isPurchased) {
+      if (exam.status !== "ACTIVE") {
+        toast.info(
+          exam.status === "UPCOMING"
+            ? "This mock test is scheduled for a future time."
+            : "This mock test window has ended."
+        );
+        return;
+      }
+      navigate("/student/exam/instructions", { state: { exam } });
+      return;
+    }
+
+    if (paymentExamId) return;
+
+    try {
+      setPaymentExamId(exam._id);
+      const response = await paymentService.createOrder(exam._id);
+      const data = response?.data;
+
+      if (data?.alreadyPaid) {
+        navigate("/student/exam/instructions", {
+          state: { exam: { ...exam, isPurchased: true } },
+        });
+        return;
+      }
+
+      if (data?.mock) {
+        await paymentService.verify({
+          snapshotId: exam._id,
+          razorpay_order_id: data.orderId,
+          razorpay_payment_id: `mock_payment_${Date.now()}`,
+          razorpay_signature: "mock_signature",
+        });
+        toast.success("Payment successful! Mock test unlocked.");
+        dispatch(fetchAvailableExams());
+        navigate("/student/exam/instructions", {
+          state: { exam: { ...exam, isPurchased: true } },
+        });
+        return;
+      }
+
+      if (!data?.keyId || !data?.orderId) {
+        throw new Error("Payment order could not be created.");
+      }
+
+      await loadRazorpay();
+
+      await new Promise((resolve, reject) => {
+        const checkout = new window.Razorpay({
+          key: data.keyId,
+          amount: data.amount,
+          currency: data.currency || "INR",
+          name: "TestVeda",
+          description: exam.title,
+          order_id: data.orderId,
+          handler: async (paymentResponse) => {
+            try {
+              await paymentService.verify({
+                snapshotId: exam._id,
+                razorpay_order_id: paymentResponse.razorpay_order_id,
+                razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                razorpay_signature: paymentResponse.razorpay_signature,
+              });
+              resolve();
+            } catch (err) {
+              reject(err);
+            }
+          },
+          modal: {
+            ondismiss: () => reject(new Error("Payment was cancelled.")),
+          },
+          theme: { color: "#2563eb" },
+        });
+        checkout.on("payment.failed", () =>
+          reject(new Error("Payment failed. Please try again."))
+        );
+        checkout.open();
+      });
+
+      toast.success("Payment successful! Mock test unlocked.");
+      dispatch(fetchAvailableExams());
+      navigate("/student/exam/instructions", {
+        state: { exam: { ...exam, isPurchased: true } },
+      });
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Payment could not be completed."
+      );
+    } finally {
+      setPaymentExamId(null);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 pb-10">
+      {/* Hero Banner */}
+      <div className="rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 p-6 text-white shadow-sm sm:p-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-xs">
+              <FileCheck2 size={14} />
+              <span>Full Length &amp; Half Length Mock Tests</span>
+            </div>
+            <h1 className="text-2xl font-bold sm:text-3xl">Mock Tests</h1>
+            <p className="max-w-xl text-sm text-blue-100 sm:text-base">
+              Practice exam-oriented Full Length and Half Length mock tests — choose Free mocks or unlock Paid Pro mocks instantly.
+            </p>
+          </div>
+
+          <div className="w-full max-w-md">
+            <div className="relative">
+              <Search
+                size={18}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search SSC CGL, Railway, Bihar Police, Full Mock..."
+                className="w-full rounded-xl border-0 bg-white py-3 pr-4 pl-10 text-sm text-slate-900 shadow-sm outline-none focus:ring-2 focus:ring-white/60"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Length Tabs */}
+        <div className="mt-6 flex flex-wrap gap-2">
+          {LENGTH_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setLengthFilter(tab.id)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                lengthFilter === tab.id
+                  ? "bg-white text-blue-700 shadow-xs"
+                  : "bg-white/15 text-white hover:bg-white/25"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs ${
+                  lengthFilter === tab.id
+                    ? "bg-blue-100 text-blue-700"
+                    : "bg-white/20 text-white"
+                }`}
+              >
+                {counts[tab.id] ?? 0}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Filter Row: Access (Free / Paid) + Target Exam */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            Access:
+          </span>
+          {[
+            { id: "ALL", label: "All" },
+            { id: "FREE", label: "Free Only" },
+            { id: "PAID", label: "Paid / Pro" },
+          ].map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPriceFilter(p.id)}
+              className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                priceFilter === p.id
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {preferredExam && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+              <Sparkles size={12} /> {preferredExam}
+            </span>
+          )}
+          {examCategories.length > 1 && (
+            <select
+              value={examFilter}
+              onChange={(e) => setExamFilter(e.target.value)}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-500"
+            >
+              <option value="ALL">All Exams</option>
+              {examCategories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+
+      {/* Mock Tests Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+            />
+          ))}
+        </div>
+      ) : filteredMocks.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <FileCheck2 size={40} className="mx-auto text-slate-300" />
+          <h3 className="mt-3 text-base font-semibold text-slate-800">
+            No mock tests found
+          </h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Try switching between Full Length, Half Length, or Free/Paid filters.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {filteredMocks.map((exam) => {
+            const mtMeta =
+              MOCK_TYPE_META[exam.mockType || "FULL_LENGTH"] ||
+              MOCK_TYPE_META.FULL_LENGTH;
+            const isLocked = exam.isPaid && !exam.isPurchased;
+            const isBusy = paymentExamId === exam._id;
+
+            return (
+              <div
+                key={exam._id}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+              >
+                <div>
+                  {/* Top Badges */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${mtMeta.cls}`}
+                      >
+                        {mtMeta.label}
+                      </span>
+                      {exam.targetExam && (
+                        <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                          {exam.targetExam}
+                        </span>
+                      )}
+                    </div>
+
+                    {!exam.isPaid ? (
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                        FREE
+                      </span>
+                    ) : exam.isPurchased ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                        <CheckCircle2 size={11} /> UNLOCKED
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                        <Crown size={11} /> ₹{exam.price}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="mt-3 text-base font-bold text-slate-900 line-clamp-2">
+                    {exam.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500">{exam.subject}</p>
+
+                  {/* Stats */}
+                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-xs">
+                    <div>
+                      <p className="flex items-center justify-center gap-1 font-bold text-slate-800">
+                        <BookOpen size={12} className="text-blue-600" />
+                        {exam.totalQuestions || 0}
+                      </p>
+                      <p className="text-[10px] text-slate-500">Questions</p>
+                    </div>
+                    <div>
+                      <p className="flex items-center justify-center gap-1 font-bold text-slate-800">
+                        <Award size={12} className="text-indigo-600" />
+                        {exam.totalMarks || 0}
+                      </p>
+                      <p className="text-[10px] text-slate-500">Marks</p>
+                    </div>
+                    <div>
+                      <p className="flex items-center justify-center gap-1 font-bold text-slate-800">
+                        <Clock size={12} className="text-cyan-600" />
+                        {exam.duration || 0}m
+                      </p>
+                      <p className="text-[10px] text-slate-500">Duration</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Button */}
+                <div className="mt-5">
+                  {exam.status === "UPCOMING" ? (
+                    <div className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-700">
+                      <CalendarClock size={14} />
+                      <span>
+                        Starts{" "}
+                        {new Date(exam.startTime).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                      </span>
+                    </div>
+                  ) : exam.status === "EXPIRED" ? (
+                    <div className="rounded-xl bg-slate-100 px-4 py-2.5 text-center text-xs font-semibold text-slate-500">
+                      Test Window Ended
+                    </div>
+                  ) : isLocked ? (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleStartOrUnlock(exam)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60"
+                    >
+                      <Lock size={15} />
+                      <span>
+                        {isBusy ? "Processing..." : `Unlock Mock (₹${exam.price})`}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleStartOrUnlock(exam)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+                    >
+                      <PlayCircle size={16} />
+                      <span>Start Mock Test</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default MockTestsPage;

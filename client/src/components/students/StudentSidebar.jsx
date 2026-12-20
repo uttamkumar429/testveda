@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   BookOpen,
   Award,
+  FileCheck2,
   FileText,
   Trophy,
   History,
@@ -33,6 +34,11 @@ const STUDENT_MENUS = [
     name: "Available Exams",
     icon: BookOpen,
     path: "/student/exams",
+  },
+  {
+    name: "Mock Tests",
+    icon: FileCheck2,
+    path: "/student/mock-tests",
   },
   {
     name: "Test Series",

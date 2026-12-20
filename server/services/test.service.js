@@ -180,6 +180,7 @@ const test = await Test.create({
   subject: testData.subject.trim(),
 
   targetExam: String(testData.targetExam || "").trim(),
+  mockType: ["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL", "GENERAL"].includes(testData.mockType) ? testData.mockType : "FULL_LENGTH",
 
   description:
     testData.description?.trim() || "",
@@ -341,6 +342,7 @@ const getAllTests = async (
         title
         subject
         targetExam
+        mockType
         duration
         totalMarks
         totalQuestions
@@ -555,6 +557,10 @@ const updateData = {
     data.targetExam !== undefined
       ? String(data.targetExam || "").trim()
       : test.targetExam || "",
+  mockType:
+    data.mockType !== undefined && ["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL", "GENERAL"].includes(data.mockType)
+      ? data.mockType
+      : test.mockType || "FULL_LENGTH",
 
   description:
     data.description?.trim() ??
@@ -729,6 +735,7 @@ const publishTest = async (id) => {
             subject: test.subject,
 
             targetExam: String(test.targetExam || "").trim(),
+            mockType: test.mockType || "FULL_LENGTH",
 
             isPaid: test.isPaid,
 
