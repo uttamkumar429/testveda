@@ -1,12 +1,11 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
   ArrowRight,
   Award,
+  BarChart3,
   BookOpen,
   CheckCircle2,
-  Clock,
   FileText,
   Globe,
   GraduationCap,
@@ -14,8 +13,8 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  Timer,
   Trophy,
-  XCircle,
 } from "lucide-react";
 import BrandLogo from "../components/common/BrandLogo";
 
@@ -27,10 +26,37 @@ const EXAM_TAGS = [
   "Banking & Teaching",
 ];
 
+const HERO_MODULES = [
+  {
+    icon: Timer,
+    title: "Real CBT Mock Tests",
+    meta: "Timed • Hindi & English • Negative Marking",
+    tone: "bg-blue-500/15 text-blue-300 border-blue-400/20",
+  },
+  {
+    icon: FileText,
+    title: "Interactive PYQ Quizzes",
+    meta: "Attempt as Quiz or Download Official PDFs",
+    tone: "bg-amber-500/15 text-amber-300 border-amber-400/20",
+  },
+  {
+    icon: BookOpen,
+    title: "Notes & Current Affairs",
+    meta: "Curated Strictly for Your Selected Exam",
+    tone: "bg-emerald-500/15 text-emerald-300 border-emerald-400/20",
+  },
+  {
+    icon: BarChart3,
+    title: "Instant Rank & Analytics",
+    meta: "Live Leaderboard • Accuracy • Solutions",
+    tone: "bg-purple-500/15 text-purple-300 border-purple-400/20",
+  },
+];
+
 const PLATFORM_PILLARS = [
   {
     icon: Globe,
-    title: "Bilingual CBT Mock Tests",
+    title: "Bilingual CBT Interface",
     description:
       "Switch smoothly between Hindi & English with real exam timer, question palette, and negative marking.",
     accent: "bg-blue-50 text-blue-600 ring-blue-100",
@@ -64,7 +90,7 @@ const STEPS = [
     icon: Target,
     title: "Pick Your Target Exam",
     description:
-      "Sign up in 30 seconds and choose your exam (Board, Bihar Daroga, SSC, Railway) to personalize your portal.",
+      "Sign up in 30 seconds and choose your target exam so your dashboard shows only relevant tests & notes.",
   },
   {
     step: "02",
@@ -82,41 +108,13 @@ const STEPS = [
   },
 ];
 
-const DEMO_QUESTION = {
-  en: {
-    q: "Volt (V) is equal to which of the following?",
-    options: [
-      { key: "A", text: "C / J" },
-      { key: "B", text: "J / C" },
-      { key: "C", text: "J / A" },
-      { key: "D", text: "A / J" },
-    ],
-    explanation: "Electric potential V = Work (W) / Charge (Q) = Joule / Coulomb (J/C).",
-  },
-  hi: {
-    q: "वोल्ट (V) निम्नलिखित में से किसके बराबर होता है?",
-    options: [
-      { key: "A", text: "C / J" },
-      { key: "B", text: "J / C" },
-      { key: "C", text: "J / A" },
-      { key: "D", text: "A / J" },
-    ],
-    explanation: "विद्युत विभव V = कार्य (W) / आवेश (Q) = जूल / कूलम्ब (J/C) होता है।",
-  },
-  correct: "B",
-};
-
 function LandingPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
-  const [demoLang, setDemoLang] = useState("hi");
-  const [demoChoice, setDemoChoice] = useState(null);
 
   const dashboardPath =
     user?.role === "admin" || user?.role === "superAdmin"
       ? "/admin/dashboard"
       : "/student/dashboard";
-
-  const activeDemo = DEMO_QUESTION[demoLang];
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -169,15 +167,15 @@ function LandingPage() {
         </div>
       </header>
 
-      {/* Split Hero Section — Tight & Clear Above the Fold */}
-      <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-br from-blue-50/70 via-white to-indigo-50/50">
+      {/* Split Hero Section — Tight, Universal & Exam-Agnostic */}
+      <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-br from-blue-50/75 via-white to-indigo-50/60">
         <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:py-14">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Left Copy & CTA */}
             <div className="lg:col-span-7">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700 shadow-2xs">
                 <Sparkles size={13} />
-                Bilingual CBT Mock Tests • Interactive PYQs • Live Rank
+                All-in-One Online Exam &amp; Prep Platform
               </span>
 
               <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
@@ -187,11 +185,13 @@ function LandingPage() {
                 </span>
               </h1>
 
-              <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                TestVeda is an all-in-one online exam prep platform where
-                students practice Hindi &amp; English mock tests, solve Previous
-                Year Questions as quizzes, read PDF notes, and see instant rank
-                &amp; solutions.
+              {/* High-impact standout value statement */}
+              <p className="mt-4 max-w-xl text-base font-semibold leading-relaxed tracking-tight text-slate-700 sm:text-lg">
+                <span className="text-blue-700">Mock tests</span>,{" "}
+                <span className="text-indigo-700">interactive PYQs</span>,{" "}
+                <span className="text-slate-900">study notes</span>, and{" "}
+                <span className="text-emerald-700">instant rank tracking</span>{" "}
+                — <span className="underline decoration-blue-400 decoration-2 underline-offset-4">zero distractions</span>.
               </p>
 
               {/* CTA Buttons */}
@@ -199,16 +199,16 @@ function LandingPage() {
                 {isAuthenticated && user ? (
                   <Link
                     to={dashboardPath}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
                   >
-                    Open My Dashboard
+                    Go to Dashboard
                     <ArrowRight size={17} />
                   </Link>
                 ) : (
                   <>
                     <Link
                       to="/register"
-                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
                     >
                       Start Practicing Free
                       <ArrowRight size={17} />
@@ -223,11 +223,11 @@ function LandingPage() {
                 )}
               </div>
 
-              {/* Compact Trust & Exam Tags */}
+              {/* Compact Target Exam Tags */}
               <div id="exams" className="mt-6 border-t border-slate-200/70 pt-4">
                 <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
                   <GraduationCap size={14} className="text-blue-600" />
-                  Built for Popular Board &amp; Govt Exams
+                  Tailored for Board &amp; Competitive Exams
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {EXAM_TAGS.map((tag) => (
@@ -242,147 +242,56 @@ function LandingPage() {
               </div>
             </div>
 
-            {/* Right Interactive Live CBT Preview Card */}
+            {/* Right Sleek Exam-Agnostic Platform Showcase Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xl shadow-blue-900/5 sm:p-5">
-                {/* Preview Top Bar */}
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                    <span className="text-xs font-bold text-slate-800">
-                      Try Live CBT Preview
-                    </span>
+              <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 p-5 text-white shadow-xl shadow-blue-900/15">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
+                      Inside TestVeda Portal
+                    </p>
+                    <h2 className="text-base font-extrabold tracking-tight text-white">
+                      Your Complete Exam Workspace
+                    </h2>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                      <Clock size={12} /> 29:45
-                    </span>
-                    <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setDemoLang("hi")}
-                        className={`rounded px-1.5 py-0.5 transition ${
-                          demoLang === "hi"
-                            ? "bg-white text-blue-700 shadow-2xs"
-                            : "text-slate-500"
-                        }`}
-                      >
-                        हिंदी
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDemoLang("en")}
-                        className={`rounded px-1.5 py-0.5 transition ${
-                          demoLang === "en"
-                            ? "bg-white text-blue-700 shadow-2xs"
-                            : "text-slate-500"
-                        }`}
-                      >
-                        EN
-                      </button>
-                    </div>
-                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/25">
+                    <CheckCircle2 size={12} /> Hindi + EN
+                  </span>
                 </div>
 
-                {/* Question */}
-                <div className="mt-3.5">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                    <span>Q1 • Class 10th Science PYQ</span>
-                    <span className="text-emerald-600">+1 Mark • No Negative</span>
-                  </div>
-                  <p className="mt-1.5 text-sm font-bold leading-snug text-slate-900">
-                    {activeDemo.q}
-                  </p>
-                </div>
-
-                {/* Clickable Demo Options */}
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {activeDemo.options.map((opt) => {
-                    const isPicked = demoChoice === opt.key;
-                    const isRight = opt.key === DEMO_QUESTION.correct;
-                    let cls =
-                      "border-slate-200 bg-slate-50/70 text-slate-800 hover:border-blue-400 hover:bg-blue-50/50";
-                    if (demoChoice) {
-                      if (isRight) {
-                        cls =
-                          "border-emerald-500 bg-emerald-50 text-emerald-900 font-bold";
-                      } else if (isPicked) {
-                        cls = "border-red-400 bg-red-50 text-red-900";
-                      } else {
-                        cls = "border-slate-200 bg-slate-50/40 text-slate-400";
-                      }
-                    }
-
+                {/* 4 Core Capabilities Stack */}
+                <div className="mt-4 space-y-2.5">
+                  {HERO_MODULES.map((mod) => {
+                    const Icon = mod.icon;
                     return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => setDemoChoice(opt.key)}
-                        className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${cls}`}
+                      <div
+                        key={mod.title}
+                        className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 transition hover:bg-white/[0.08]"
                       >
-                        <span>
-                          <span className="mr-1.5 font-bold">{opt.key}.</span>
-                          {opt.text}
-                        </span>
-                        {demoChoice && isRight && (
-                          <CheckCircle2 size={14} className="text-emerald-600" />
-                        )}
-                        {demoChoice && isPicked && !isRight && (
-                          <XCircle size={14} className="text-red-500" />
-                        )}
-                      </button>
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${mod.tone}`}
+                        >
+                          <Icon size={17} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-white">
+                            {mod.title}
+                          </p>
+                          <p className="truncate text-xs text-slate-300">
+                            {mod.meta}
+                          </p>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
 
-                {/* Feedback or Hint */}
-                {demoChoice ? (
-                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs text-slate-700">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-emerald-800">
-                        {demoChoice === DEMO_QUESTION.correct
-                          ? "Correct! +1 Mark"
-                          : `Correct Answer: (${DEMO_QUESTION.correct})`}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setDemoChoice(null)}
-                        className="text-[11px] font-semibold text-blue-600 hover:underline"
-                      >
-                        Try Again
-                      </button>
-                    </div>
-                    <p className="mt-1 leading-snug">{activeDemo.explanation}</p>
-                  </div>
-                ) : (
-                  <p className="mt-3 text-center text-[11px] font-medium text-slate-400">
-                    Click any option above to test instant solution &amp; scoring
-                  </p>
-                )}
-
-                {/* Mini Palette Strip */}
-                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((num) => (
-                      <span
-                        key={num}
-                        className={`flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ${
-                          num === 1 && demoChoice
-                            ? demoChoice === DEMO_QUESTION.correct
-                              ? "bg-emerald-500 text-white"
-                              : "bg-red-500 text-white"
-                            : num === 1
-                            ? "bg-blue-600 text-white"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        {num}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="inline-flex items-center gap-1 font-semibold text-indigo-600">
-                    <BookOpen size={12} /> Instant Rank &amp; PDFs
+                {/* Bottom Highlight Strip */}
+                <div className="mt-4 flex items-center justify-between rounded-xl bg-blue-600/20 px-3.5 py-2.5 text-xs ring-1 ring-blue-400/25">
+                  <span className="font-semibold text-blue-100">
+                    Personalized to your target exam
                   </span>
+                  <span className="font-extrabold text-white">100% Focused</span>
                 </div>
               </div>
             </div>
@@ -393,22 +302,20 @@ function LandingPage() {
       {/* Compact 4-Column Features Grid */}
       <section id="features" className="bg-slate-50/70 py-10 sm:py-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                Why TestVeda
-              </p>
-              <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-                Everything You Need in One Exam Portal
-              </h2>
-            </div>
-            <p className="max-w-md text-xs text-slate-500 sm:text-right sm:text-sm">
-              Mock tests, interactive PYQs, study notes, and instant rank
-              tracking — zero distractions.
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
+              Why Students Choose TestVeda
+            </p>
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              Everything You Need in One Smart Exam Portal
+            </h2>
+            <p className="mt-2.5 text-sm font-semibold tracking-tight text-slate-600 sm:text-base">
+              Real exam feel, instant solutions, and clean progress tracking —{" "}
+              <span className="text-blue-700">built to boost your rank faster.</span>
             </p>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PLATFORM_PILLARS.map((item) => {
               const Icon = item.icon;
               return (
@@ -438,7 +345,7 @@ function LandingPage() {
       <section id="how-it-works" className="py-10 sm:py-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
+            <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
               How It Works
             </p>
             <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
@@ -480,9 +387,8 @@ function LandingPage() {
             <h2 className="text-xl font-extrabold sm:text-2xl">
               Ready to Test Your Exam Preparation?
             </h2>
-            <p className="mt-1 text-xs text-blue-100 sm:text-sm">
-              Join TestVeda to attempt bilingual mock tests, PYQ quizzes, and
-              track your rank live.
+            <p className="mt-1 text-xs font-medium text-blue-100 sm:text-sm">
+              Mock tests, interactive PYQs, study notes, and instant rank tracking — zero distractions.
             </p>
           </div>
           <div className="flex w-full shrink-0 flex-wrap gap-2.5 sm:w-auto">
@@ -490,7 +396,7 @@ function LandingPage() {
               to={isAuthenticated && user ? dashboardPath : "/register"}
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-blue-700 transition hover:bg-blue-50 sm:flex-initial"
             >
-              {isAuthenticated && user ? "Open Dashboard" : "Create Free Account"}
+              {isAuthenticated && user ? "Go to Dashboard" : "Create Free Account"}
               <ArrowRight size={15} />
             </Link>
             {!isAuthenticated && (
