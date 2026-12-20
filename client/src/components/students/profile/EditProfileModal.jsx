@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EXAM_PREFERENCES } from "../../../constants/examPreferences";
+import { EXAM_PREFERENCE_GROUPS } from "../../../constants/examPreferences";
 
 function EditProfileModal({
   isOpen,
@@ -208,10 +208,14 @@ function EditProfileModal({
                 className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-4 py-3 pr-10 text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
                 <option value="">Select Exam Preference</option>
-                {EXAM_PREFERENCES.map((exam) => (
-                  <option key={exam} value={exam}>
-                    {exam}
-                  </option>
+                {EXAM_PREFERENCE_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.options.map((exam) => (
+                      <option key={exam} value={exam}>
+                        {exam}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
             </select>
 

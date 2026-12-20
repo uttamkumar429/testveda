@@ -2,7 +2,7 @@ import {useState } from "react";
 
 import QuestionSelector from "../questions/QuestionSelector";
 import { toastService } from "../../lib/toast";
-import { EXAM_PREFERENCES } from "../../constants/examPreferences";
+import { EXAM_PREFERENCE_GROUPS } from "../../constants/examPreferences";
 const convertLocalToUTC = (dateTime) => {
   if (!dateTime) return null;
 
@@ -443,10 +443,14 @@ function TestForm({
           className="w-full rounded-lg border bg-white px-4 py-3"
         >
           <option value="">All Exams (Visible to All Students)</option>
-          {EXAM_PREFERENCES.map((exam) => (
-            <option key={exam} value={exam}>
-              {exam}
-            </option>
+          {EXAM_PREFERENCE_GROUPS.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {group.options.map((exam) => (
+                <option key={exam} value={exam}>
+                  {exam}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
 
