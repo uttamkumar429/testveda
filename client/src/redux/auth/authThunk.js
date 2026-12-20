@@ -71,3 +71,29 @@ export const logoutThunk = (navigate) => {
     }
   };
 };
+
+export const googleLoginThunk = (credential, navigate) => {
+  return async (dispatch) => {
+    try {
+      const data = await authService.googleLogin(credential);
+
+      dispatch(
+        loginSuccess({
+          user: data.user,
+          token: data.token,
+        })
+      );
+
+      toastService.success(`Welcome, ${data.user?.fullName || "Student"}!`);
+
+      if (data.user?.role === "admin" || data.user?.role === "superAdmin") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/student/dashboard");
+      }
+    } catch (error) {
+      console.error("GOOGLE LOGIN ERROR =>", error);
+      throw error;
+    }
+  };
+};

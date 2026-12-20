@@ -5,6 +5,11 @@ class AuthService {
   // STUDENT / ADMIN LOGIN
   // =========================================
 
+  async googleLogin(credential) {
+    const response = await api.post("/auth/google", { credential });
+    return response.data;
+  }
+
   async login(credentials) {
     const response = await api.post(
       "/auth/login",

@@ -18,6 +18,7 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       unique: true,
+      sparse: true,
       lowercase: true,
       trim: true,
     },
@@ -25,19 +26,37 @@ const userSchema = new mongoose.Schema(
     phone: {
       type: String,
       unique: true,
-      required: true,
+      sparse: true,
       trim: true,
     },
 
     password: {
       type: String,
-      required: true,
       minlength: 8,
+    },
+
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
+
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
+    },
+
+    avatar: {
+      type: String,
+      default: "",
+      trim: true,
     },
 
     role: {
       type: String,
-      enum: ["student", "admin", "teacher","superAdmin"],
+      enum: ["student", "admin", "teacher", "superAdmin"],
       default: "student",
       index: true,
     },

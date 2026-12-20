@@ -369,3 +369,143 @@ exports.changePassword =
       });
     }
   };
+
+
+// ===============================
+// GOOGLE 1-CLICK LOGIN / SIGNUP
+// ===============================
+exports.googleAuth = async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential || typeof credential !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Google credential token is required.",
+      });
+    }
+
+    // Verify Google ID Token with Google's official tokeninfo endpoint
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(
+        credential
+      )}`
+    );
+
+    if (!verifyRes.ok) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired Google token. Please try again.",
+      });
+    }
+
+    const payload = await verifyRes.json();
+
+    const expectedClientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+    if (expectedClientId && payload.aud !== expectedClientId) {
+      return res.status(401).json({
+        success: false,
+        message: "Google token audience mismatch.",
+      });
+    }
+
+    const emailVerified =
+      payload.email_verified === true || payload.email_verified === "true";
+    if (!payload.email || !emailVerified) {
+      return res.status(401).json({
+        success: false,
+        message: "Google account email is not verified.",
+      });
+    }
+
+    const normalizedEmail = String(payload.email).trim().toLowerCase();
+    const googleId = String(payload.sub || "").trim();
+    const fullName =
+      String(payload.name || normalizedEmail.split("@")[0]).trim();
+    const avatar = String(payload.picture || "").trim();
+
+    let user = await User.findOne({
+      $or: [
+        ...(googleId ? [{ googleId }] : []),
+        { email: normalizedEmail },
+      ],
+    });
+
+    if (user) {
+      if (user.isBlocked) {
+        return res.status(403).json({
+          success: false,
+          message: "Your account has been blocked. Please contact support.",
+        });
+      }
+
+      const updates = {
+        lastLogin: new Date(),
+        isVerified: true,
+      };
+      if (googleId && !user.googleId) updates.googleId = googleId;
+      if (avatar && !user.avatar) updates.avatar = avatar;
+
+      user = await User.findByIdAndUpdate(user._id, updates, { new: true });
+    } else {
+      const crypto = require("crypto");
+      const randomPassword = crypto.randomBytes(24).toString("hex");
+      const hashedPassword = await bcrypt.hash(
+        randomPassword,
+        Number(process.env.BCRYPT_SALT_ROUNDS) || 12
+      );
+
+      const newUserPayload = {
+        userId: generateUserId(),
+        fullName,
+        email: normalizedEmail,
+        password: hashedPassword,
+        googleId,
+        authProvider: "google",
+        avatar,
+        role: "student",
+        isVerified: true,
+        lastLogin: new Date(),
+      };
+
+      try {
+        user = await User.create(newUserPayload);
+      } catch (createErr) {
+        // Auto-repair legacy non-sparse phone_1 unique index in MongoDB Atlas
+        if (
+          createErr?.code === 11000 &&
+          String(createErr?.message || "").includes("phone_1")
+        ) {
+          await User.collection.dropIndex("phone_1").catch(() => {});
+          await User.collection
+            .createIndex({ phone: 1 }, { unique: true, sparse: true })
+            .catch(() => {});
+          user = await User.create(newUserPayload);
+        } else {
+          throw createErr;
+        }
+      }
+    }
+
+    const token = generateToken(user._id, user.role);
+
+    return res.status(200).json({
+      success: true,
+      message: "Google Login Successful",
+      token,
+      user: {
+        id: user._id,
+        userId: user.userId,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.error("Google Auth Error:", error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to sign in with Google right now. Please try again.",
+    });
+  }
+};

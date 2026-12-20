@@ -75,4 +75,13 @@ router.post(
   authController.adminLogin
 );
 
+// =====================================
+// GOOGLE 1-CLICK LOGIN / SIGNUP
+// =====================================
+router.post(
+  "/google",
+  loginLimiter,
+  authController.googleAuth
+);
+
 module.exports = router;

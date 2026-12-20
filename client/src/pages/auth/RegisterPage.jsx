@@ -1,4 +1,5 @@
 import BrandLogo from "../../components/common/BrandLogo";
+import GoogleSignInButton from "../../components/auth/GoogleSignInButton";
 import { useState } from "react";
 import {
   BookOpen,
@@ -137,6 +138,17 @@ function RegisterPage() {
                 {error}
               </div>
             )}
+
+            <div className="mb-5">
+              <GoogleSignInButton text="signup_with" />
+              <div className="my-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-slate-200" />
+                <span className="text-xs font-medium text-slate-400">
+                  OR REGISTER WITH MOBILE &amp; EMAIL
+                </span>
+                <div className="h-px flex-1 bg-slate-200" />
+              </div>
+            </div>
 
             <Input
               label="Full Name"
