@@ -217,7 +217,13 @@ exports.getLeaderboard = asyncHandler(async (req, res) => {
 
     const studentIds = attempts.map((a) => a.student);
     const [users, profiles] = await Promise.all([
-      User.find({ _id: { $in: studentIds } }).select("_id fullName").lean(),
+      User.find({
+        _id: { $in: studentIds },
+        role: "student",
+        isBlocked: { $ne: true },
+      })
+        .select("_id fullName")
+        .lean(),
       Profile.find({ userId: { $in: studentIds } })
         .select("userId profilePhoto preferredExam")
         .lean(),
@@ -226,24 +232,27 @@ exports.getLeaderboard = asyncHandler(async (req, res) => {
     const userMap = new Map(users.map((u) => [u._id.toString(), u]));
     const profileMap = new Map(profiles.map((p) => [p.userId.toString(), p]));
 
-    rankedRows = attempts.map((a, idx) => {
-      const sid = a.student.toString();
-      const u = userMap.get(sid);
-      const p = profileMap.get(sid);
-      return {
-        rank: idx + 1,
-        studentId: sid,
-        fullName: u?.fullName || "Student",
-        profilePhoto: p?.profilePhoto || "",
-        preferredExam: p?.preferredExam || "",
-        testsTaken: 1,
-        obtainedMarks: Number(a.obtainedMarks || 0),
-        totalMarks: Number(a.totalMarks || 0),
-        percentage: Number(Number(a.percentage || 0).toFixed(2)),
-        timeTaken: Number(a.timeTaken || 0),
-        isCurrentUser: sid === currentStudentId,
-      };
-    });
+    // Exclude orphaned attempts from deleted/non-existent or blocked accounts
+    rankedRows = attempts
+      .filter((a) => userMap.has(a.student.toString()))
+      .map((a, idx) => {
+        const sid = a.student.toString();
+        const u = userMap.get(sid);
+        const p = profileMap.get(sid);
+        return {
+          rank: idx + 1,
+          studentId: sid,
+          fullName: u.fullName,
+          profilePhoto: p?.profilePhoto || "",
+          preferredExam: p?.preferredExam || "",
+          testsTaken: 1,
+          obtainedMarks: Number(a.obtainedMarks || 0),
+          totalMarks: Number(a.totalMarks || 0),
+          percentage: Number(Number(a.percentage || 0).toFixed(2)),
+          timeTaken: Number(a.timeTaken || 0),
+          isCurrentUser: sid === currentStudentId,
+        };
+      });
   } else {
     // Overall Leaderboard across all submitted exams
     const aggregated = await ExamAttempt.aggregate([
@@ -270,7 +279,13 @@ exports.getLeaderboard = asyncHandler(async (req, res) => {
 
     const studentIds = aggregated.map((a) => a._id);
     const [users, profiles] = await Promise.all([
-      User.find({ _id: { $in: studentIds } }).select("_id fullName").lean(),
+      User.find({
+        _id: { $in: studentIds },
+        role: "student",
+        isBlocked: { $ne: true },
+      })
+        .select("_id fullName")
+        .lean(),
       Profile.find({ userId: { $in: studentIds } })
         .select("userId profilePhoto preferredExam")
         .lean(),
@@ -279,24 +294,27 @@ exports.getLeaderboard = asyncHandler(async (req, res) => {
     const userMap = new Map(users.map((u) => [u._id.toString(), u]));
     const profileMap = new Map(profiles.map((p) => [p.userId.toString(), p]));
 
-    rankedRows = aggregated.map((row, idx) => {
-      const sid = row._id.toString();
-      const u = userMap.get(sid);
-      const p = profileMap.get(sid);
-      return {
-        rank: idx + 1,
-        studentId: sid,
-        fullName: u?.fullName || "Student",
-        profilePhoto: p?.profilePhoto || "",
-        preferredExam: p?.preferredExam || "",
-        testsTaken: row.testsTaken,
-        obtainedMarks: Number(Number(row.obtainedMarks || 0).toFixed(2)),
-        totalMarks: Number(Number(row.totalMarks || 0).toFixed(2)),
-        percentage: Number(Number(row.avgPercentage || 0).toFixed(2)),
-        timeTaken: Number(row.timeTaken || 0),
-        isCurrentUser: sid === currentStudentId,
-      };
-    });
+    // Exclude orphaned attempts from deleted/non-existent or blocked accounts
+    rankedRows = aggregated
+      .filter((row) => userMap.has(row._id.toString()))
+      .map((row, idx) => {
+        const sid = row._id.toString();
+        const u = userMap.get(sid);
+        const p = profileMap.get(sid);
+        return {
+          rank: idx + 1,
+          studentId: sid,
+          fullName: u.fullName,
+          profilePhoto: p?.profilePhoto || "",
+          preferredExam: p?.preferredExam || "",
+          testsTaken: row.testsTaken,
+          obtainedMarks: Number(Number(row.obtainedMarks || 0).toFixed(2)),
+          totalMarks: Number(Number(row.totalMarks || 0).toFixed(2)),
+          percentage: Number(Number(row.avgPercentage || 0).toFixed(2)),
+          timeTaken: Number(row.timeTaken || 0),
+          isCurrentUser: sid === currentStudentId,
+        };
+      });
   }
 
   const currentUserEntry =
