@@ -128,7 +128,7 @@ const snapshot = await TestSnapshot.findById(snapshotId).lean();
   // Load Top Students
 const attempts = await ExamAttempt.find({
   testSnapshot: snapshotId,
-  status: "submitted",
+  status: { $in: ["SUBMITTED", "submitted"] },
 })
   .select(
     "student obtainedMarks totalMarks percentage timeTaken"
@@ -185,7 +185,7 @@ const snapshot = await TestSnapshot.findById(snapshotId).lean();
 
 const attempts = await ExamAttempt.find({
   testSnapshot: snapshotId,
-  status: "submitted",
+  status: { $in: ["SUBMITTED", "submitted"] },
   percentage: { $lt: PASS_PERCENTAGE },
 })
   .select(

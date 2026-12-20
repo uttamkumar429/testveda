@@ -5,6 +5,7 @@ const {
 } = require("../utils/response");
 
 const {
+  getAllAdminResults: getAllAdminResultsService,
   getStudentReport: getStudentReportService,
   generateStudentReportPDF,
   exportExamCSV: exportExamCSVService,
@@ -67,4 +68,26 @@ asyncHandler(async (req, res) => {
     res
   );
 
+});
+// =====================================
+// ALL ADMIN RESULTS (PAGINATED)
+// =====================================
+
+exports.getAllAdminResults = asyncHandler(async (req, res) => {
+  const data = await getAllAdminResultsService({
+    snapshotId: req.query.snapshotId,
+    targetExam: req.query.targetExam,
+    resultStatus: req.query.resultStatus,
+    search: req.query.search,
+    sort: req.query.sort,
+    page: req.query.page,
+    limit: req.query.limit,
+  });
+
+  return successResponse(
+    res,
+    200,
+    "Admin results fetched successfully.",
+    data
+  );
 });

@@ -6,6 +6,7 @@ const { protect } = require("../middleware/auth.middleware");
 const authorize = require("../middleware/role.middleware");
 
 const {
+  getAllAdminResults,
   getStudentReport,
   downloadStudentReportPDF,
   exportExamCSV,
@@ -117,6 +118,17 @@ const {
  *       403:
  *         description: Forbidden.
  */
+
+// =====================================
+// ALL ADMIN RESULTS
+// =====================================
+
+router.get(
+  "/results",
+  protect,
+  authorize("admin", "superAdmin"),
+  getAllAdminResults
+);
 
 // =====================================
 // STUDENT REPORT

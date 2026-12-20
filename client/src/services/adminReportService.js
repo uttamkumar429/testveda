@@ -95,3 +95,11 @@ export const downloadStudentReportPDF =
       }
     );
   };
+// ======================================
+// ALL ADMIN RESULTS (CROSS-EXAM)
+// ======================================
+
+export const getAllAdminResults = async (params = {}) => {
+  const response = await api.get("/admin/reports/results", { params });
+  return response.data?.data ?? null;
+};

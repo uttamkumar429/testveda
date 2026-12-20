@@ -317,7 +317,184 @@ const exportExamExcel = async (snapshotId, res) => {
   }
 };
 
+
+const getAllAdminResults = async ({
+  snapshotId = "",
+  targetExam = "",
+  resultStatus = "ALL",
+  search = "",
+  sort = "latest",
+  page = 1,
+  limit = 20,
+} = {}) => {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
+
+  const query = {
+    status: { $in: ["SUBMITTED", "submitted"] },
+  };
+
+  if (snapshotId && mongoose.isValidObjectId(snapshotId)) {
+    query.testSnapshot = new mongoose.Types.ObjectId(snapshotId);
+  }
+
+  const allAttempts = await ExamAttempt.find(query)
+    .select(
+      "_id student testSnapshot obtainedMarks totalMarks percentage timeTaken submittedAt createdAt"
+    )
+    .populate({
+      path: "student",
+      select: "userId fullName email phone",
+    })
+    .populate({
+      path: "testSnapshot",
+      select: "_id title subject targetExam totalMarks totalQuestions duration",
+    })
+    .sort({ submittedAt: -1, createdAt: -1 })
+    .lean();
+
+  const normalizedTarget = String(targetExam || "").trim().toLowerCase();
+  const normalizedSearch = String(search || "").trim().toLowerCase();
+  const normalizedStatus = String(resultStatus || "ALL").toUpperCase();
+
+  let filtered = allAttempts
+    .filter((a) => Boolean(a.testSnapshot))
+    .map((a) => {
+      const pct = Number(a.percentage ?? 0);
+      const passed = pct >= PASS_PERCENTAGE;
+      return {
+        attemptId: a._id,
+        studentId: a.student?._id || null,
+        userId: a.student?.userId || "",
+        fullName: a.student?.fullName || "Unknown Student",
+        email: a.student?.email || "",
+        phone: a.student?.phone || "",
+        snapshotId: a.testSnapshot?._id || null,
+        examTitle: a.testSnapshot?.title || "Untitled Exam",
+        subject: a.testSnapshot?.subject || "",
+        targetExam: a.testSnapshot?.targetExam || "",
+        obtainedMarks: Number(a.obtainedMarks ?? 0),
+        totalMarks: Number(a.totalMarks ?? a.testSnapshot?.totalMarks ?? 0),
+        percentage: Number(pct.toFixed(2)),
+        passed,
+        status: passed ? "Pass" : "Fail",
+        timeTaken: Number(a.timeTaken ?? 0),
+        submittedAt: a.submittedAt || a.createdAt,
+      };
+    });
+
+  if (normalizedTarget) {
+    filtered = filtered.filter(
+      (r) => String(r.targetExam || "").trim().toLowerCase() === normalizedTarget
+    );
+  }
+
+  if (normalizedStatus === "PASS") {
+    filtered = filtered.filter((r) => r.passed);
+  } else if (normalizedStatus === "FAIL") {
+    filtered = filtered.filter((r) => !r.passed);
+  }
+
+  if (normalizedSearch) {
+    filtered = filtered.filter((r) =>
+      `${r.fullName} ${r.email} ${r.userId} ${r.examTitle} ${r.subject} ${r.targetExam}`
+        .toLowerCase()
+        .includes(normalizedSearch)
+    );
+  }
+
+  // Summary KPIs on filtered results
+  const totalResults = filtered.length;
+  const uniqueStudents = new Set(
+    filtered.map((r) => String(r.studentId || r.email || r.attemptId))
+  ).size;
+  const passedCount = filtered.filter((r) => r.passed).length;
+  const failedCount = totalResults - passedCount;
+  const averagePercentage =
+    totalResults > 0
+      ? Number(
+          (
+            filtered.reduce((acc, r) => acc + r.percentage, 0) / totalResults
+          ).toFixed(2)
+        )
+      : 0;
+  const passRate =
+    totalResults > 0
+      ? Number(((passedCount / totalResults) * 100).toFixed(2))
+      : 0;
+  const highestPercentage =
+    totalResults > 0 ? Math.max(...filtered.map((r) => r.percentage)) : 0;
+
+  // Top 3 performers & weak students (< PASS_PERCENTAGE)
+  const topPerformers = [...filtered]
+    .sort((a, b) => {
+      if (b.percentage !== a.percentage) return b.percentage - a.percentage;
+      if (b.obtainedMarks !== a.obtainedMarks) return b.obtainedMarks - a.obtainedMarks;
+      return a.timeTaken - b.timeTaken;
+    })
+    .slice(0, 3)
+    .map((r, idx) => ({ ...r, rank: idx + 1 }));
+
+  const weakStudents = [...filtered]
+    .filter((r) => !r.passed)
+    .sort((a, b) => a.percentage - b.percentage)
+    .slice(0, 10);
+
+  // Sort for table display
+  if (sort === "highest") {
+    filtered.sort((a, b) => {
+      if (b.percentage !== a.percentage) return b.percentage - a.percentage;
+      return b.obtainedMarks - a.obtainedMarks;
+    });
+  } else if (sort === "lowest") {
+    filtered.sort((a, b) => {
+      if (a.percentage !== b.percentage) return a.percentage - b.percentage;
+      return a.obtainedMarks - b.obtainedMarks;
+    });
+  } else {
+    filtered.sort(
+      (a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0)
+    );
+  }
+
+  const totalPages = Math.max(1, Math.ceil(totalResults / safeLimit));
+  const clampedPage = Math.min(safePage, totalPages);
+  const start = (clampedPage - 1) * safeLimit;
+  const results = filtered.slice(start, start + safeLimit);
+
+  const targetExams = Array.from(
+    new Set(
+      allAttempts
+        .map((a) => String(a.testSnapshot?.targetExam || "").trim())
+        .filter(Boolean)
+    )
+  ).sort();
+
+  return {
+    summary: {
+      totalResults,
+      uniqueStudents,
+      passedCount,
+      failedCount,
+      averagePercentage,
+      passRate,
+      highestPercentage,
+    },
+    topPerformers,
+    weakStudents,
+    targetExams,
+    results,
+    pagination: {
+      page: clampedPage,
+      limit: safeLimit,
+      total: totalResults,
+      totalPages,
+    },
+  };
+};
+
 module.exports = {
+  getAllAdminResults,
   getStudentReport,
   generateStudentReportPDF,
   getExamExportData,
