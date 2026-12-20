@@ -9,6 +9,7 @@ const TestSnapshot = require("../models/TestSnapshot");
 const Profile = require("../models/Profile");
 const User = require("../models/User");
 const CurrentAffair = require("../models/CurrentAffair");
+const { notifyStudentsByExams } = require("../services/notification.service");
 const BookmarkedQuestion = require("../models/BookmarkedQuestion");
 
 // =====================================
@@ -198,6 +199,21 @@ exports.createCurrentAffair = asyncHandler(async (req, res) => {
     quizExplanationHindi: String(quizExplanationHindi || "").trim(),
     createdBy: req.user._id,
   });
+
+  notifyStudentsByExams({
+    examCategories: ["ALL"],
+    type: "CURRENT_AFFAIR",
+    priority: "NORMAL",
+    title: `Current Affairs (${category}): ${doc.title}`,
+    message: doc.titleHindi
+      ? `${doc.titleHindi} — Read in English & हिंदी with Quick Quiz.`
+      : "New daily current affairs digest published. Tap to read & practice quiz.",
+    relatedId: doc._id,
+    relatedModel: "CurrentAffair",
+    actionUrl: "/student/current-affairs",
+  }).catch((err) =>
+    console.error("Current affair auto-notification failed:", err?.message || err)
+  );
 
   return successResponse(res, 201, "Current affair published successfully.", doc);
 });

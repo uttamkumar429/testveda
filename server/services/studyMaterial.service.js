@@ -5,6 +5,7 @@ const StudyMaterial = require("../models/StudyMaterial");
 const Profile = require("../models/Profile");
 const ApiError = require("../utils/ApiError");
 const { getStudentAccessStatus } = require("./access.service");
+const { notifyStudentsByExams } = require("./notification.service");
 
 const CLOUDINARY_FOLDER = "testveda/study-materials";
 const SIGNED_URL_TTL_SECONDS = 10 * 60;
@@ -235,6 +236,28 @@ const createStudyMaterial = async ({
 
     const obj = material.toObject();
     const meta = extractLanguageMeta(obj);
+
+    // Fire exam-targeted notification asynchronously (non-blocking)
+    const langLabel =
+      meta.hasEnglish && meta.hasHindi
+        ? "English & हिंदी"
+        : meta.hasHindi
+          ? "हिंदी"
+          : "English";
+    notifyStudentsByExams({
+      examCategories: normalizedCategories,
+      type: "STUDY_MATERIAL",
+      priority: "NORMAL",
+      title: `New Study Notes: ${normalizedTitle}`,
+      message: `${normalizedSubject}${
+        normalizedChapter ? ` — ${normalizedChapter}` : ""
+      } (${langLabel}) PDF is now available in Study Notes.`,
+      relatedId: material._id,
+      relatedModel: "StudyMaterial",
+      actionUrl: "/student/study-materials",
+    }).catch((err) =>
+      console.error("Study material auto-notification failed:", err?.message || err)
+    );
     return {
       ...obj,
       examCategories: getEffectiveCategories(obj),

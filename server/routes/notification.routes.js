@@ -1,33 +1,25 @@
 const express = require("express");
-
 const router = express.Router();
 
-const {
+const { protect } = require("../middleware/auth.middleware");
+const authorize = require("../middleware/role.middleware");
+const controller = require("../controllers/notification.controller");
+
+// ADMIN TARGETED BROADCAST
+router.post(
+  "/admin/broadcast",
   protect,
-} = require("../middleware/auth.middleware");
+  authorize("admin", "superAdmin"),
+  controller.adminBroadcast
+);
 
-const authorize =
-  require("../middleware/role.middleware");
-
-const controller =
-  require("../controllers/notification.controller");
-
-// ======================================
-// GET STUDENT NOTIFICATIONS
-// GET /api/student/notifications
-// ======================================
-
+// STUDENT NOTIFICATIONS
 router.get(
   "/",
   protect,
   authorize("student"),
   controller.getStudentNotifications
 );
-
-// ======================================
-// GET UNREAD COUNT
-// GET /api/student/notifications/unread-count
-// ======================================
 
 router.get(
   "/unread-count",
@@ -36,10 +28,19 @@ router.get(
   controller.getUnreadCount
 );
 
-// ======================================
-// MARK ONE AS READ
-// PATCH /api/student/notifications/:id/read
-// ======================================
+router.patch(
+  "/read-all",
+  protect,
+  authorize("student"),
+  controller.markAllNotificationsAsRead
+);
+
+router.delete(
+  "/clear-read",
+  protect,
+  authorize("student"),
+  controller.clearReadNotifications
+);
 
 router.patch(
   "/:id/read",
@@ -48,16 +49,11 @@ router.patch(
   controller.markNotificationAsRead
 );
 
-// ======================================
-// MARK ALL AS READ
-// PATCH /api/student/notifications/read-all
-// ======================================
-
-router.patch(
-  "/read-all",
+router.delete(
+  "/:id",
   protect,
   authorize("student"),
-  controller.markAllNotificationsAsRead
+  controller.deleteNotification
 );
 
 module.exports = router;

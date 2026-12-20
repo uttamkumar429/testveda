@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import DashboardLayout from "../../layouts/DashboardLayout";
 
 import AnnouncementHeader from "../../components/announcements/AnnouncementHeader";
+import TargetedBroadcastCard from "../../components/announcements/TargetedBroadcastCard";
 import AnnouncementFilters from "../../components/announcements/AnnouncementFilters";
 import AnnouncementTable from "../../components/announcements/AnnouncementTable";
 import AnnouncementPagination from "../../components/announcements/AnnouncementPagination";
@@ -259,6 +260,8 @@ function Announcements() {
           }
           onCreate={handleCreate}
         />
+
+        <TargetedBroadcastCard />
 
         <AnnouncementFilters
           filters={filters}
