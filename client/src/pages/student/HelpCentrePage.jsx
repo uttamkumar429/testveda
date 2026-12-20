@@ -12,6 +12,9 @@ import {
   AlertCircle,
   MessageSquare,
   Mail,
+  Copy,
+  Check,
+  ExternalLink,
   HelpCircle,
 } from "lucide-react";
 import supportService from "../../services/supportService";
@@ -136,6 +139,22 @@ function HelpCentrePage() {
 
   const supportEmail =
     import.meta.env.VITE_SUPPORT_EMAIL || "utpattiuttam@gmail.com";
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    supportEmail
+  )}&su=${encodeURIComponent("TestVeda Support Query")}`;
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(supportEmail);
+      setCopiedEmail(true);
+      toast.success(`Email copied: ${supportEmail}`);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      toast.info(`Support Email: ${supportEmail}`);
+    }
+  };
 
   const loadMyTickets = async () => {
     try {
@@ -296,16 +315,39 @@ function HelpCentrePage() {
             Need direct email assistance?
           </h2>
           <p className="text-xs text-slate-500">
-            Send your query, screenshot, or payment details directly to our support email.
+            Send your query, screenshot, or payment details to{" "}
+            <span className="font-semibold text-slate-700">{supportEmail}</span>.
           </p>
         </div>
-        <a
-          href={`mailto:${supportEmail}?subject=${encodeURIComponent("TestVeda Support Query")}`}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-700"
-        >
-          <Mail size={15} />
-          <span>{supportEmail}</span>
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={gmailComposeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-700"
+          >
+            <Mail size={15} />
+            <span>Send via Gmail</span>
+            <ExternalLink size={13} />
+          </a>
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            {copiedEmail ? (
+              <>
+                <Check size={15} className="text-emerald-600" />
+                <span className="text-emerald-700">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy size={15} />
+                <span>Copy Email</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* TAB 1: FAQs */}
