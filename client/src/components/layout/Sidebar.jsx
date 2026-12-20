@@ -4,6 +4,7 @@ import {
   Users,
   FileText,
   ClipboardList,
+  Layers,
   History,
   Megaphone,
   Settings,
@@ -60,6 +61,11 @@ function Sidebar({ isOpen = false, onClose }) {
       title: "Tests",
       icon: ClipboardList,
       path: "/admin/tests",
+    },
+    {
+      title: "Test Series",
+      icon: Layers,
+      path: "/admin/test-series",
     },
     {
       title: "PYQ",

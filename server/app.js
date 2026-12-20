@@ -46,6 +46,7 @@ const studentDashboardRoutes = require("./routes/studentDashboard.routes");
 const studentExamRoutes = require("./routes/studentExam.routes");
 const studentHubRoutes = require("./routes/studentHub.routes");
 const supportRoutes = require("./routes/support.routes");
+const testSeriesRoutes = require("./routes/testSeries.routes");
 const adminRoutes = require("./routes/admin.routes");
 const systemSettingRoutes =
   require("./routes/systemSetting.routes");
@@ -189,6 +190,7 @@ app.use(
 
 app.use("/api/student/hub", studentHubRoutes);
 app.use("/api/support", supportRoutes);
+app.use("/api/test-series", testSeriesRoutes);
 app.use("/api/student/dashboard", studentDashboardRoutes);
 app.use(
   "/api/student",

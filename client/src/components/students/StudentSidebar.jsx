@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 import {
   LayoutDashboard,
   BookOpen,
+  Award,
   FileText,
   Trophy,
   History,
@@ -31,6 +32,11 @@ const STUDENT_MENUS = [
     name: "Available Exams",
     icon: BookOpen,
     path: "/student/exams",
+  },
+  {
+    name: "Test Series",
+    icon: Award,
+    path: "/student/test-series",
   },
   {
     name: "Chapter Tests",
