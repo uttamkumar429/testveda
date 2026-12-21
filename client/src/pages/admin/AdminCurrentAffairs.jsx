@@ -1,6 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Languages, Newspaper, Plus, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Languages,
+  Newspaper,
+  Plus,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import studentHubService from "../../services/studentHubService";
 
@@ -43,6 +53,13 @@ function AdminCurrentAffairs() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
 
+  // Bulk Excel Import state
+  const fileInputRef = useRef(null);
+  const [excelFile, setExcelFile] = useState(null);
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+
   const loadItems = async () => {
     try {
       setLoading(true);
@@ -58,6 +75,72 @@ function AdminCurrentAffairs() {
   useEffect(() => {
     loadItems();
   }, []);
+
+  const handleDownloadTemplate = async () => {
+    try {
+      setDownloadingTemplate(true);
+      const response = await studentHubService.downloadCurrentAffairsTemplate();
+      const blob = new Blob([response.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "testveda-current-affairs-template.xlsx");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("Excel template downloaded!");
+    } catch {
+      toast.error("Failed to download template.");
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setImportResult(null);
+    if (!file) {
+      setExcelFile(null);
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      toast.error("Please select a valid .xlsx Excel file.");
+      e.target.value = "";
+      setExcelFile(null);
+      return;
+    }
+    setExcelFile(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (!excelFile) {
+      toast.error("Please choose an Excel (.xlsx) file first.");
+      return;
+    }
+
+    try {
+      setImporting(true);
+      setImportResult(null);
+      const res = await studentHubService.bulkImportCurrentAffairs(excelFile);
+      const payload = res?.data || {};
+      setImportResult(payload);
+      toast.success(
+        res?.message || `${payload.importedCount || 0} current affairs imported!`
+      );
+      setExcelFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      loadItems();
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message || "Bulk import failed. Check your Excel file."
+      );
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -126,9 +209,98 @@ function AdminCurrentAffairs() {
             Manage Current Affairs
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Publish daily bilingual news updates (English &amp; हिंदी) with
-            optional 1-question quick quizzes.
+            Publish daily bilingual news updates (English &amp; हिंदी) manually or
+            bulk import from Excel (.xlsx).
           </p>
+        </div>
+
+        {/* Bulk Excel Import Card */}
+        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/60 via-white to-blue-50/40 p-5 shadow-xs sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+                <FileSpreadsheet size={20} className="text-emerald-600" />
+                Bulk Import via Excel (.xlsx)
+              </h2>
+              <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+                Upload one Excel sheet with multiple categories, dates, bilingual
+                headlines/summaries, and quick quizzes — every row automatically maps
+                to its exact field.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              disabled={downloadingTemplate}
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50 sm:text-sm"
+            >
+              <Download size={16} />
+              {downloadingTemplate ? "Downloading..." : "Download Template"}
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-emerald-300 bg-white px-4 py-3 text-sm transition hover:border-emerald-500 hover:bg-emerald-50/30">
+              <Upload size={18} className="shrink-0 text-emerald-600" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-slate-800">
+                  {excelFile ? excelFile.name : "Choose Excel (.xlsx) file to upload"}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {excelFile
+                    ? `${(excelFile.size / 1024).toFixed(1)} KB ready to import`
+                    : "Max 5 MB • Supports English + हिंदी columns & optional quiz"}
+                </p>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={handleBulkImport}
+              disabled={!excelFile || importing}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Upload size={16} />
+              {importing ? "Importing..." : "Upload & Import"}
+            </button>
+          </div>
+
+          {importResult ? (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                  <CheckCircle2 size={16} />
+                  Imported: {importResult.importedCount || 0}
+                </span>
+                <span className="text-slate-500">
+                  Total Rows: {importResult.totalRows || 0}
+                </span>
+                {importResult.failedCount > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-red-600">
+                    <AlertCircle size={16} />
+                    Failed: {importResult.failedCount}
+                  </span>
+                ) : null}
+              </div>
+
+              {Array.isArray(importResult.errors) && importResult.errors.length > 0 ? (
+                <ul className="mt-3 max-h-36 space-y-1 overflow-y-auto rounded-lg bg-red-50 p-3 text-xs text-red-700">
+                  {importResult.errors.map((err, idx) => (
+                    <li key={idx}>
+                      <strong>Row {err.row}:</strong> {err.message}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {/* Publish Form */}

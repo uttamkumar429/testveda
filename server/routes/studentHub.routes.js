@@ -3,6 +3,7 @@ const router = express.Router();
 
 const { protect } = require("../middleware/auth.middleware");
 const authorize = require("../middleware/role.middleware");
+const excelUpload = require("../middleware/excelUpload.middleware");
 const studentHubController = require("../controllers/studentHub.controller");
 
 // Chapter Tests
@@ -33,6 +34,21 @@ router.post(
   protect,
   authorize("admin", "superAdmin"),
   studentHubController.createCurrentAffair
+);
+
+router.get(
+  "/current-affairs/bulk/template",
+  protect,
+  authorize("admin", "superAdmin"),
+  studentHubController.downloadCurrentAffairsTemplate
+);
+
+router.post(
+  "/current-affairs/bulk/import",
+  protect,
+  authorize("admin", "superAdmin"),
+  excelUpload.single("file"),
+  studentHubController.bulkImportCurrentAffairs
 );
 
 router.delete(

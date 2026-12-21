@@ -32,6 +32,24 @@ const studentHubService = {
     return data;
   },
 
+  downloadCurrentAffairsTemplate: async () => {
+    const response = await api.get("/student/hub/current-affairs/bulk/template", {
+      responseType: "blob",
+    });
+    return response;
+  },
+
+  bulkImportCurrentAffairs: async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const { data } = await api.post("/student/hub/current-affairs/bulk/import", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    return data;
+  },
+
   // Leaderboard
   getLeaderboard: async (snapshotId = "") => {
     const { data } = await api.get("/student/hub/leaderboard", {
