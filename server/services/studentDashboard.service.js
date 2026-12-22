@@ -61,8 +61,24 @@ const getDashboard = async (studentId) => {
     ? { targetExam: new RegExp(`^${preferredExam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }
     : { targetExam: "__NO_EXAM_PREFERENCE_SET__" };
 
+  const AVAILABLE_EXAM_TYPES = [
+    "MIX_TEST",
+    "SECTIONAL",
+    "WEEKLY_TEST",
+    "PRE_BOARD",
+    "DAILY_QUIZ",
+    "GENERAL",
+  ];
+
+  const MOCK_TEST_TYPES = [
+    "FULL_LENGTH",
+    "HALF_LENGTH",
+    "SECTIONAL",
+  ];
+
   const upcomingQuery = {
     startTime: { $gt: now },
+    mockType: { $in: AVAILABLE_EXAM_TYPES },
     ...examFilter,
   };
 
@@ -73,12 +89,13 @@ const getDashboard = async (studentId) => {
   }
 
   // --------------------------------------------------
-  // ACTIVE EXAMS
+  // ACTIVE EXAMS (Available Exams only)
   // --------------------------------------------------
 
   const activeQuery = {
     startTime: { $lte: now },
     endTime: { $gte: now },
+    mockType: { $in: AVAILABLE_EXAM_TYPES },
     ...examFilter,
   };
 
@@ -88,11 +105,33 @@ const getDashboard = async (studentId) => {
     };
   }
 
+  // --------------------------------------------------
+  // LIVE MOCK TESTS COUNT (Full / Half / Sectional)
+  // --------------------------------------------------
+
+  const liveMocksQuery = {
+    startTime: { $lte: now },
+    endTime: { $gte: now },
+    ...examFilter,
+    $or: [
+      { mockType: { $in: MOCK_TEST_TYPES } },
+      { mockType: { $exists: false } },
+      { mockType: "" },
+    ],
+  };
+
+  if (submittedSnapshotIds.length > 0) {
+    liveMocksQuery._id = {
+      $nin: submittedSnapshotIds,
+    };
+  }
+
   const [
   upcoming,
   active,
   upcomingCount,
   activeCount,
+  mockTestsCount,
   completedCount,
   averageScoreData,
 ] = await Promise.all([
@@ -115,6 +154,8 @@ const getDashboard = async (studentId) => {
   TestSnapshot.countDocuments(upcomingQuery),
 
   TestSnapshot.countDocuments(activeQuery),
+
+  TestSnapshot.countDocuments(liveMocksQuery),
 
   ExamAttempt.countDocuments({
     student: studentObjectId,
@@ -210,6 +251,8 @@ const getDashboard = async (studentId) => {
     availableExams: upcomingCount + activeCount,
 
     activeExams: activeCount,
+
+    mockTestsCount,
 
     completedExams: completedCount,
 
