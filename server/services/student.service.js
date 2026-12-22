@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const ExamAttempt = require("../models/ExamAttempt");
 const TestSnapshot = require("../models/TestSnapshot");
+const Test = require("../models/Test");
 const Profile = require("../models/Profile");
 
 const escapeExamRegex = (value = "") =>
@@ -2168,7 +2169,7 @@ const getResult = async (
     await TestSnapshot.findById(
       attempt.testSnapshot
     )
-      .select("_id title subject questions")
+      .select("_id testId title subject questions")
       .lean();
 
   if (!snapshot) {
@@ -2515,6 +2516,25 @@ const getResult = async (
   // 5. Return Finalized Result
   // --------------------------------------
 
+    let resolvedTargetExam = "";
+  if (snapshot.testId) {
+    const testMeta = await Test.findById(snapshot.testId)
+      .select("targetExam")
+      .lean();
+    if (
+      testMeta?.targetExam &&
+      String(testMeta.targetExam).toUpperCase() !== "ALL"
+    ) {
+      resolvedTargetExam = String(testMeta.targetExam).trim();
+    }
+  }
+  if (!resolvedTargetExam) {
+    const studentProfile = await Profile.findOne({ userId: studentId })
+      .select("preferredExam")
+      .lean();
+    resolvedTargetExam = String(studentProfile?.preferredExam || "").trim();
+  }
+
   return {
     attemptId: attempt._id,
 
@@ -2527,6 +2547,8 @@ const getResult = async (
     examTitle: snapshot.title,
 
     subject: snapshot.subject,
+
+    targetExam: resolvedTargetExam,
 
     totalQuestions:
       attempt.totalQuestions,

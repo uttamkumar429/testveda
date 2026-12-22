@@ -8,6 +8,7 @@ import ResultSummary from "../../components/students/result/ResultSummary";
 import StatisticsCards from "../../components/students/result/StatisticsCards";
 import ResultActions from "../../components/students/result/ResultActions";
 import LossRadarSection from "../../components/students/result/LossRadarSection";
+import CutoffDivisionCard from "../../components/students/result/CutoffDivisionCard";
 
 function ResultPage() {
   const dispatch = useDispatch();
@@ -93,6 +94,7 @@ function ResultPage() {
 const {
   examTitle,
   subject,
+  targetExam,
   obtainedMarks,
   negativeMarksDeducted,
   totalMarks,
@@ -133,6 +135,15 @@ const {
           negativeMarksDeducted={negativeMarksDeducted}
           timeTaken={timeTaken}
           submittedAt={submittedAt}
+        />
+
+        <CutoffDivisionCard
+          examTitle={examTitle}
+          targetExam={targetExam}
+          obtainedMarks={obtainedMarks}
+          totalMarks={totalMarks}
+          percentage={percentage}
+          lossRadar={lossRadar}
         />
 
         <LossRadarSection
