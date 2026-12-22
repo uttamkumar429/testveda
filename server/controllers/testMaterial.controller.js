@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const cloudinary = require("../config/cloudinary");
 const asyncHandler = require("../middleware/asyncHandler");
 const ApiError = require("../utils/ApiError");
@@ -46,7 +46,7 @@ exports.upload = asyncHandler(async (req, res) => {
   const uploaded = await cloudinary.uploader.upload(
     `data:${req.file.mimetype};base64,${base64}`,
     {
-      folder: "testveda/test-materials",
+      folder: "AbhyasVeda/test-materials",
       resource_type: "raw",
     }
   );
@@ -151,3 +151,4 @@ exports.getStudentMaterials = asyncHandler(async (req, res) => {
     }
   );
 });
+

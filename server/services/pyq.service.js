@@ -1,11 +1,11 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const cloudinary = require("../config/cloudinary");
 const PYQ = require("../models/PYQ");
 const Profile = require("../models/Profile");
 const ApiError = require("../utils/ApiError");
 const { notifyStudentsByExams } = require("./notification.service");
 
-const FOLDER = "testveda/pyq";
+const FOLDER = "AbhyasVeda/pyq";
 const URL_TTL = 10 * 60;
 
 // ===============================
@@ -265,7 +265,7 @@ const createPYQ = async ({
       type: "PYQ",
       priority: "NORMAL",
       title: `New PYQ Paper: ${examName} (${year})`,
-      message: `${paperName} — ${subject} PDF paper${questions.length ? ` with ${questions.length} practice questions` : ""} is now live.`,
+      message: `${paperName} â€” ${subject} PDF paper${questions.length ? ` with ${questions.length} practice questions` : ""} is now live.`,
       relatedId: pyq._id,
       relatedModel: "PYQ",
       actionUrl: "/student/pyq",

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
   ArrowRight,
@@ -30,7 +30,7 @@ const HERO_MODULES = [
   {
     icon: Timer,
     title: "Real CBT Mock Tests",
-    meta: "Timed • Hindi & English • Negative Marking",
+    meta: "Timed â€¢ Hindi & English â€¢ Negative Marking",
     tone: "bg-blue-500/15 text-blue-300 border-blue-400/20",
   },
   {
@@ -48,7 +48,7 @@ const HERO_MODULES = [
   {
     icon: BarChart3,
     title: "Instant Rank & Analytics",
-    meta: "Live Leaderboard • Accuracy • Solutions",
+    meta: "Live Leaderboard â€¢ Accuracy â€¢ Solutions",
     tone: "bg-purple-500/15 text-purple-300 border-purple-400/20",
   },
 ];
@@ -155,7 +155,7 @@ function LandingPage() {
         </div>
       </header>
 
-      {/* Split Hero Section — Tight, Universal & Exam-Agnostic */}
+      {/* Split Hero Section â€” Tight, Universal & Exam-Agnostic */}
       <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-br from-blue-50/75 via-white to-indigo-50/60">
         <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:py-14">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
@@ -179,7 +179,7 @@ function LandingPage() {
                 <span className="text-indigo-700">interactive PYQs</span>,{" "}
                 <span className="text-slate-900">study notes</span>, and{" "}
                 <span className="text-emerald-700">instant rank tracking</span>{" "}
-                — <span className="underline decoration-blue-400 decoration-2 underline-offset-4">zero distractions</span>.
+                â€” <span className="underline decoration-blue-400 decoration-2 underline-offset-4">zero distractions</span>.
               </p>
 
               {/* CTA Buttons */}
@@ -236,7 +236,7 @@ function LandingPage() {
                 <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
-                      Inside TestVeda Portal
+                      Inside AbhyasVeda Portal
                     </p>
                     <h2 className="text-base font-extrabold tracking-tight text-white">
                       Your Complete Exam Workspace
@@ -292,13 +292,13 @@ function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
-              Why Students Choose TestVeda
+              Why Students Choose AbhyasVeda
             </p>
             <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               Everything You Need in One Smart Exam Portal
             </h2>
             <p className="mt-2.5 text-sm font-semibold tracking-tight text-slate-600 sm:text-base">
-              Real exam feel, instant solutions, and clean progress tracking —{" "}
+              Real exam feel, instant solutions, and clean progress tracking â€”{" "}
               <span className="text-blue-700">built to boost your rank faster.</span>
             </p>
           </div>
@@ -376,7 +376,7 @@ function LandingPage() {
               Ready to Test Your Exam Preparation?
             </h2>
             <p className="mt-1 text-xs font-medium text-blue-100 sm:text-sm">
-              Mock tests, interactive PYQs, study notes, and instant rank tracking — zero distractions.
+              Mock tests, interactive PYQs, study notes, and instant rank tracking â€” zero distractions.
             </p>
           </div>
           <div className="flex w-full shrink-0 flex-wrap gap-2.5 sm:w-auto">
@@ -415,7 +415,7 @@ function LandingPage() {
             </Link>
           </div>
           <p className="text-xs text-slate-400">
-            © {new Date().getFullYear()} TestVeda. All rights reserved.
+            Â© {new Date().getFullYear()} AbhyasVeda. All rights reserved.
           </p>
         </div>
       </footer>
@@ -424,3 +424,4 @@ function LandingPage() {
 }
 
 export default LandingPage;
+

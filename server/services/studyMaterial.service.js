@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const cloudinary = require("../config/cloudinary");
 
 const StudyMaterial = require("../models/StudyMaterial");
@@ -7,7 +7,7 @@ const ApiError = require("../utils/ApiError");
 const { getStudentAccessStatus } = require("./access.service");
 const { notifyStudentsByExams } = require("./notification.service");
 
-const CLOUDINARY_FOLDER = "testveda/study-materials";
+const CLOUDINARY_FOLDER = "AbhyasVeda/study-materials";
 const SIGNED_URL_TTL_SECONDS = 10 * 60;
 
 const escapeRegex = (value = "") => {
@@ -240,9 +240,9 @@ const createStudyMaterial = async ({
     // Fire exam-targeted notification asynchronously (non-blocking)
     const langLabel =
       meta.hasEnglish && meta.hasHindi
-        ? "English & हिंदी"
+        ? "English & à¤¹à¤¿à¤‚à¤¦à¥€"
         : meta.hasHindi
-          ? "हिंदी"
+          ? "à¤¹à¤¿à¤‚à¤¦à¥€"
           : "English";
     notifyStudentsByExams({
       examCategories: normalizedCategories,
@@ -250,7 +250,7 @@ const createStudyMaterial = async ({
       priority: "NORMAL",
       title: `New Study Notes: ${normalizedTitle}`,
       message: `${normalizedSubject}${
-        normalizedChapter ? ` — ${normalizedChapter}` : ""
+        normalizedChapter ? ` â€” ${normalizedChapter}` : ""
       } (${langLabel}) PDF is now available in Study Notes.`,
       relatedId: material._id,
       relatedModel: "StudyMaterial",
@@ -608,3 +608,4 @@ module.exports = {
   getStudentStudyMaterial,
   deleteStudyMaterial,
 };
+

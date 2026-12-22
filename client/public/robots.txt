@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://student-class-test-system-1.onrender.com/sitemap.xml

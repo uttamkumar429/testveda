@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   LifeBuoy,
@@ -47,7 +47,7 @@ const FAQS = [
     category: "Exams & Anti-Cheat",
     question: "Exam ke dauran tab switch ya screen minimize karne par kya hota hai?",
     answer:
-      "Fair exam environment ke liye TestVeda tab switching aur window blur detect karta hai. Aapko maximum 3 warnings milti hain — 3rd violation par exam automatically submit ho jata hai. Best experience ke liye exam Fullscreen mode mein bina tab badle attempt karein.",
+      "Fair exam environment ke liye AbhyasVeda tab switching aur window blur detect karta hai. Aapko maximum 3 warnings milti hain â€” 3rd violation par exam automatically submit ho jata hai. Best experience ke liye exam Fullscreen mode mein bina tab badle attempt karein.",
   },
   {
     id: "network-disconnect",
@@ -59,9 +59,9 @@ const FAQS = [
   {
     id: "payment-deducted",
     category: "Payments & Plans",
-    question: "Payment kat gaya par Subscription activate nahi hua — kya karein?",
+    question: "Payment kat gaya par Subscription activate nahi hua â€” kya karein?",
     answer:
-      "Kabhi-kabhi bank/UPI confirmation mein 5–10 minute lag sakte hain. Ek baar logout karke dubara login karein aur Subscription page refresh karein. Agar 15 minute baad bhi plan active na ho, toh 'Payment & Subscription' category mein apna Payment ID / transaction date ke saath ticket submit karein.",
+      "Kabhi-kabhi bank/UPI confirmation mein 5â€“10 minute lag sakte hain. Ek baar logout karke dubara login karein aur Subscription page refresh karein. Agar 15 minute baad bhi plan active na ho, toh 'Payment & Subscription' category mein apna Payment ID / transaction date ke saath ticket submit karein.",
   },
   {
     id: "wrong-question",
@@ -75,7 +75,7 @@ const FAQS = [
     category: "Results & Negative Marking",
     question: "Leaderboard aur Percentile kaise calculate hota hai?",
     answer:
-      "Leaderboard mein sirf active students ke submitted mock tests count hote hain. Ranking aapke percentage score aur time taken ke basis par hoti hai — zyada score aur kam time lene wale students upar rank karte hain.",
+      "Leaderboard mein sirf active students ke submitted mock tests count hote hain. Ranking aapke percentage score aur time taken ke basis par hoti hai â€” zyada score aur kam time lene wale students upar rank karte hain.",
   },
   {
     id: "saved-questions",
@@ -143,7 +143,7 @@ function HelpCentrePage() {
 
   const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
     supportEmail
-  )}&su=${encodeURIComponent("TestVeda Support Query")}`;
+  )}&su=${encodeURIComponent("AbhyasVeda Support Query")}`;
 
   const handleCopyEmail = async () => {
     try {
@@ -230,13 +230,13 @@ function HelpCentrePage() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-xs">
               <LifeBuoy size={14} />
-              <span>TestVeda Student Support</span>
+              <span>AbhyasVeda Student Support</span>
             </div>
             <h1 className="text-2xl font-bold sm:text-3xl">
               Help Centre & Support
             </h1>
             <p className="max-w-xl text-sm text-blue-100 sm:text-base">
-              Quick answers to exam, negative marking, and payment questions — or raise a ticket directly to the admin team.
+              Quick answers to exam, negative marking, and payment questions â€” or raise a ticket directly to the admin team.
             </p>
           </div>
 
@@ -452,7 +452,7 @@ function HelpCentrePage() {
             Raise a Support Ticket
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Apni problem detail mein likhein — admin panel se aapko yahin reply mil jayega.
+            Apni problem detail mein likhein â€” admin panel se aapko yahin reply mil jayega.
           </p>
 
           <form onSubmit={handleSubmitTicket} className="mt-5 space-y-4">
@@ -487,9 +487,9 @@ function HelpCentrePage() {
                   }
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 >
-                  <option value="low">Low — General query</option>
-                  <option value="normal">Normal — Standard issue</option>
-                  <option value="high">High — Urgent (Payment / Exam blocked)</option>
+                  <option value="low">Low â€” General query</option>
+                  <option value="normal">Normal â€” Standard issue</option>
+                  <option value="high">High â€” Urgent (Payment / Exam blocked)</option>
                 </select>
               </div>
             </div>
@@ -620,7 +620,7 @@ function HelpCentrePage() {
                         <span>Admin Reply</span>
                         {ticket.repliedAt && (
                           <span className="font-normal text-emerald-700">
-                            •{" "}
+                            â€¢{" "}
                             {new Date(ticket.repliedAt).toLocaleDateString("en-IN", {
                               day: "2-digit",
                               month: "short",
@@ -649,3 +649,4 @@ function HelpCentrePage() {
 }
 
 export default HelpCentrePage;
+

@@ -1,4 +1,4 @@
-import {
+﻿import {
   useCallback,
   useEffect,
   useRef,
@@ -402,7 +402,7 @@ const sendOtp = useCallback(() => {
                 return;
               }
 
-              // Final TestVeda authentication state.
+              // Final AbhyasVeda authentication state.
               dispatch(
                 loginSuccess({
                   user: response.user,

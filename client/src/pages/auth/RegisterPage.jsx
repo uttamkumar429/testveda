@@ -1,4 +1,4 @@
-import BrandLogo from "../../components/common/BrandLogo";
+﻿import BrandLogo from "../../components/common/BrandLogo";
 import GoogleSignInButton from "../../components/auth/GoogleSignInButton";
 import { useState } from "react";
 import {
@@ -130,7 +130,7 @@ function RegisterPage() {
             </h2>
 
             <p className="mb-8 text-slate-500">
-              Register to start using TestVeda
+              Register to start using AbhyasVeda
             </p>
 
             {error && (

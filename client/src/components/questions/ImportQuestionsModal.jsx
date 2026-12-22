@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+﻿import { useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -35,7 +35,7 @@ function ImportQuestionsModal({ isOpen, onClose, onSuccess }) {
       const url = window.URL.createObjectURL(response.data);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "testveda-questions-template.xlsx";
+      link.download = "AbhyasVeda-questions-template.xlsx";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -254,3 +254,4 @@ function ImportQuestionsModal({ isOpen, onClose, onSuccess }) {
 }
 
 export default ImportQuestionsModal;
+

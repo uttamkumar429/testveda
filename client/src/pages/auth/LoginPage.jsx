@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   BookOpen,
   ChartColumn,
@@ -95,7 +95,7 @@ function LoginPage() {
             </div>
 
             <h2 className="mb-1 text-2xl font-bold text-slate-800 sm:text-3xl">
-              Login to continue 👋
+              Login to continue ðŸ‘‹
             </h2>
 
             <p className="mb-6 text-sm text-slate-500">
@@ -144,7 +144,7 @@ function LoginPage() {
                   </h3>
                   <p className="mt-1 text-xs leading-5 text-slate-500">
                     No OTP or password required. Sign in or create your free
-                    TestVeda account instantly with Gmail.
+                    AbhyasVeda account instantly with Gmail.
                   </p>
                 </div>
 
@@ -235,3 +235,4 @@ function LoginPage() {
 }
 
 export default LoginPage;
+

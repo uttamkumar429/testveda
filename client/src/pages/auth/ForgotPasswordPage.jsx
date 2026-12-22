@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -301,7 +301,7 @@ function ForgotPasswordPage() {
           </div>
           <div>
             <p className="text-lg font-bold leading-tight text-slate-900">
-              TestVeda
+              AbhyasVeda
             </p>
             <p className="text-xs text-slate-500">Account Recovery</p>
           </div>
@@ -520,3 +520,4 @@ function ForgotPasswordPage() {
 }
 
 export default ForgotPasswordPage;
+

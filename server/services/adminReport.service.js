@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const PDFDocument = require("pdfkit");
 const ExcelJS = require("exceljs");
 
@@ -74,7 +74,7 @@ const generateStudentReportPDF = async (attemptId, res) => {
     size: "A4",
     info: {
       Title: "Student Examination Report",
-      Author: "TestVeda",
+      Author: "AbhyasVeda",
     },
   });
 
@@ -96,7 +96,7 @@ const generateStudentReportPDF = async (attemptId, res) => {
 
   doc.pipe(res);
 
-  doc.fontSize(22).text("TestVeda — Online Examination Portal", { align: "center" });
+  doc.fontSize(22).text("AbhyasVeda â€” Online Examination Portal", { align: "center" });
   doc.moveDown();
   doc.fontSize(16).text("Student Examination Report", { align: "center" });
   doc.moveDown(2);
@@ -266,7 +266,7 @@ const exportExamExcel = async (snapshotId, res) => {
     useSharedStrings: true,
   });
 
-  workbook.creator = "TestVeda";
+  workbook.creator = "AbhyasVeda";
   workbook.created = new Date();
 
   const worksheet = workbook.addWorksheet("Exam Results");
@@ -501,3 +501,4 @@ module.exports = {
   exportExamCSV,
   exportExamExcel,
 };
+

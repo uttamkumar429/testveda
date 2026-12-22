@@ -1,4 +1,4 @@
-// console.log("App.js Loaded");
+﻿// console.log("App.js Loaded");
 const mongoSanitize = require("./middleware/mongoSanitize.middleware");
 const {
   apiLimiter,
@@ -114,7 +114,7 @@ app.get("/", (req, res) => {
 
     success: true,
 
-    message: "TestVeda API is running successfully.",
+    message: "AbhyasVeda API is running successfully.",
 
   });
 

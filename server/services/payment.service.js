@@ -1,4 +1,4 @@
-const crypto = require("crypto");
+﻿const crypto = require("crypto");
 const mongoose = require("mongoose");
 const TestSnapshot = require("../models/TestSnapshot");
 const TestPurchase = require("../models/TestPurchase");
@@ -461,7 +461,7 @@ const createPaymentOrder = async (studentId, snapshotId) => {
 
   try {
     const receipt =
-      `testveda_${String(studentId).slice(-8)}_${String(snapshotId).slice(-8)}_${Date.now()}`;
+      `AbhyasVeda_${String(studentId).slice(-8)}_${String(snapshotId).slice(-8)}_${Date.now()}`;
 
     const order = await razorpayRequest(
       "POST",
@@ -1314,3 +1314,4 @@ module.exports = {
   getSubscriptionStatus,
   processRazorpayWebhook,
 };
+

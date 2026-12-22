@@ -1,4 +1,4 @@
-import {
+﻿import {
   useCallback,
   useEffect,
   useMemo,
@@ -232,7 +232,7 @@ const answeredQuestions =
     if (deltaQ <= -2) {
       return {
         label: `Behind (-${deltaMin}m)`,
-        sublabel: `Speed up • ${Math.round(idealSecondsPerQuestion)}s/Q`,
+        sublabel: `Speed up â€¢ ${Math.round(idealSecondsPerQuestion)}s/Q`,
         tooltip: `You are ${Math.abs(deltaQ)} questions behind ideal pace. Skip long questions and return later.`,
         badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
       };
@@ -356,7 +356,7 @@ useEffect(() => {
   }
 
   const storageKey =
-    `testveda:question-time:${activeAttemptId}:${currentQuestionId}`;
+    `AbhyasVeda:question-time:${activeAttemptId}:${currentQuestionId}`;
 
   const storedTime = Number(
     window.localStorage.getItem(storageKey)
@@ -648,7 +648,7 @@ questionStoredTimeRef.current =
   totalQuestionTime;
 
 window.localStorage.setItem(
-  `testveda:question-time:${activeAttemptId}:${currentQuestionId}`,
+  `AbhyasVeda:question-time:${activeAttemptId}:${currentQuestionId}`,
   String(totalQuestionTime)
 );
 
@@ -710,7 +710,7 @@ const saveCurrentQuestionTime =
     }
 
     const storageKey =
-      `testveda:question-time:${activeAttemptId}:${questionId}`;
+      `AbhyasVeda:question-time:${activeAttemptId}:${questionId}`;
 
     const elapsed = Math.max(
       0,
@@ -926,7 +926,7 @@ const handleQuestionClick =
         // --------------------------------
 
         setIsSubmitModalOpen(false);
-        window.sessionStorage.removeItem(`testveda:exam-warnings:${activeAttemptId}`);
+        window.sessionStorage.removeItem(`AbhyasVeda:exam-warnings:${activeAttemptId}`);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -998,7 +998,7 @@ const handleQuestionClick =
           )
         ).unwrap();
 
-        window.sessionStorage.removeItem(`testveda:exam-warnings:${activeAttemptId}`);
+        window.sessionStorage.removeItem(`AbhyasVeda:exam-warnings:${activeAttemptId}`);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -1054,7 +1054,7 @@ const handleQuestionClick =
   useEffect(() => {
     if (!activeAttemptId) return;
     const saved = Number(
-      window.sessionStorage.getItem(`testveda:exam-warnings:${activeAttemptId}`)
+      window.sessionStorage.getItem(`AbhyasVeda:exam-warnings:${activeAttemptId}`)
     );
     const validSaved =
       Number.isFinite(saved) && saved > 0
@@ -1140,7 +1140,7 @@ const handleQuestionClick =
 
       if (activeAttemptId) {
         window.sessionStorage.setItem(
-          `testveda:exam-warnings:${activeAttemptId}`,
+          `AbhyasVeda:exam-warnings:${activeAttemptId}`,
           String(nextCount)
         );
       }

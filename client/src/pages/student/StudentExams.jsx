@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
@@ -182,7 +182,7 @@ function StudentExams() {
           key: data.keyId,
           amount: data.amount,
           currency: data.currency || "INR",
-          name: "TestVeda",
+          name: "AbhyasVeda",
           description: exam.title,
           order_id: data.orderId,
           handler: async (paymentResponse) => {
@@ -365,7 +365,7 @@ function StudentExams() {
             onClick={() => navigate("/student/mock-tests")}
             className="mt-6 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
-            Explore Full &amp; Half Length Mock Tests →
+            Explore Full &amp; Half Length Mock Tests â†’
           </button>
 
         </div>

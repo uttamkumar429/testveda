@@ -1,11 +1,11 @@
-const swaggerJsDoc = require("swagger-jsdoc");
+﻿const swaggerJsDoc = require("swagger-jsdoc");
 
 const options = {
   definition: {
     openapi: "3.0.0",
 
     info: {
-      title: "TestVeda API",
+      title: "AbhyasVeda API",
       version: "1.0.0",
       description: "Industry-level Online Examination System Backend API",
     },

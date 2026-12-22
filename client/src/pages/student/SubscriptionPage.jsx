@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -67,13 +67,13 @@ const loadRazorpay = () =>
 
 const formatDate = (date) => {
   if (!date) {
-    return "—";
+    return "â€”";
   }
 
   const parsed = new Date(date);
 
   if (Number.isNaN(parsed.getTime())) {
-    return "—";
+    return "â€”";
   }
 
   return parsed.toLocaleDateString(
@@ -208,11 +208,11 @@ if (!data?.keyId) {
                 data.currency ||
                 "INR",
 
-              name: "TestVeda",
+              name: "AbhyasVeda",
 
               description:
                 data.description ||
-                "TestVeda Premium Subscription",
+                "AbhyasVeda Premium Subscription",
 
               order_id:
                 data.orderId,
@@ -361,7 +361,7 @@ try {
           </h1>
 
           <p className="mt-2 text-slate-500 dark:text-slate-400">
-            Manage your TestVeda premium access.
+            Manage your AbhyasVeda premium access.
           </p>
         </div>
 

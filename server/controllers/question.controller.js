@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const ExcelJS = require("exceljs");
 const Question = require("../models/Question");
 
@@ -282,12 +282,12 @@ exports.downloadBulkTemplate = asyncHandler(async (req, res) => {
     marks: 4,
     negativeMarks: 1,
     explanation: "The SI unit of magnetic field is Tesla.",
-    questionHindi: "चुंबकीय क्षेत्र की SI इकाई क्या है?",
-    optionAHindi: "टेस्ला",
-    optionBHindi: "वेबर",
-    optionCHindi: "हेनरी",
-    optionDHindi: "वोल्ट",
-    explanationHindi: "चुंबकीय क्षेत्र की SI इकाई टेस्ला है।",
+    questionHindi: "à¤šà¥à¤‚à¤¬à¤•à¥€à¤¯ à¤•à¥à¤·à¥‡à¤¤à¥à¤° à¤•à¥€ SI à¤‡à¤•à¤¾à¤ˆ à¤•à¥à¤¯à¤¾ à¤¹à¥ˆ?",
+    optionAHindi: "à¤Ÿà¥‡à¤¸à¥à¤²à¤¾",
+    optionBHindi: "à¤µà¥‡à¤¬à¤°",
+    optionCHindi: "à¤¹à¥‡à¤¨à¤°à¥€",
+    optionDHindi: "à¤µà¥‹à¤²à¥à¤Ÿ",
+    explanationHindi: "à¤šà¥à¤‚à¤¬à¤•à¥€à¤¯ à¤•à¥à¤·à¥‡à¤¤à¥à¤° à¤•à¥€ SI à¤‡à¤•à¤¾à¤ˆ à¤Ÿà¥‡à¤¸à¥à¤²à¤¾ à¤¹à¥ˆà¥¤",
   });
 
   res.setHeader(
@@ -296,7 +296,7 @@ exports.downloadBulkTemplate = asyncHandler(async (req, res) => {
   );
   res.setHeader(
     "Content-Disposition",
-    'attachment; filename="testveda-questions-template.xlsx"'
+    'attachment; filename="AbhyasVeda-questions-template.xlsx"'
   );
 
   await workbook.xlsx.write(res);
@@ -462,3 +462,4 @@ exports.bulkImportQuestions = asyncHandler(async (req, res) => {
     }
   );
 });
+

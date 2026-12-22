@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import {
   Award,
   CheckCircle2,
@@ -24,7 +24,7 @@ const BOARD_DIVISIONS = [
     minPct: 85,
     badgeClass: "bg-amber-100 text-amber-900 border-amber-300",
     barColor: "bg-amber-500",
-    headline: "🏆 Bihar Board Topper Zone!",
+    headline: "ðŸ† Bihar Board Topper Zone!",
   },
   {
     key: "DISTINCTION",
@@ -32,7 +32,7 @@ const BOARD_DIVISIONS = [
     minPct: 75,
     badgeClass: "bg-indigo-100 text-indigo-800 border-indigo-200",
     barColor: "bg-indigo-600",
-    headline: "🌟 Distinction Confirmed!",
+    headline: "ðŸŒŸ Distinction Confirmed!",
   },
   {
     key: "FIRST",
@@ -40,7 +40,7 @@ const BOARD_DIVISIONS = [
     minPct: 60,
     badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
     barColor: "bg-emerald-600",
-    headline: "🎉 1st Division Confirmed!",
+    headline: "ðŸŽ‰ 1st Division Confirmed!",
   },
   {
     key: "SECOND",
@@ -48,7 +48,7 @@ const BOARD_DIVISIONS = [
     minPct: 45,
     badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
     barColor: "bg-blue-600",
-    headline: "📘 2nd Division",
+    headline: "ðŸ“˜ 2nd Division",
   },
   {
     key: "THIRD",
@@ -56,7 +56,7 @@ const BOARD_DIVISIONS = [
     minPct: 30,
     badgeClass: "bg-orange-100 text-orange-800 border-orange-200",
     barColor: "bg-orange-500",
-    headline: "📝 3rd Division (Pass)",
+    headline: "ðŸ“ 3rd Division (Pass)",
   },
   {
     key: "FAIL_RISK",
@@ -64,7 +64,7 @@ const BOARD_DIVISIONS = [
     minPct: 0,
     badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
     barColor: "bg-rose-500",
-    headline: "⚠️ Below Pass Mark (Fail Risk)",
+    headline: "âš ï¸ Below Pass Mark (Fail Risk)",
   },
 ];
 
@@ -98,7 +98,7 @@ function CutoffDivisionCard({
 }) {
   const [selectedCategory, setSelectedCategory] = useState(() => {
     try {
-      const saved = localStorage.getItem("testveda_cutoff_category");
+      const saved = localStorage.getItem("AbhyasVeda_cutoff_category");
       return CATEGORY_ORDER.includes(saved) ? saved : "OBC";
     } catch {
       return "OBC";
@@ -107,7 +107,7 @@ function CutoffDivisionCard({
 
   useEffect(() => {
     try {
-      localStorage.setItem("testveda_cutoff_category", selectedCategory);
+      localStorage.setItem("AbhyasVeda_cutoff_category", selectedCategory);
     } catch {
       // ignore storage errors
     }
@@ -174,7 +174,7 @@ function CutoffDivisionCard({
                   aur chahiye.
                 </>
               ) : (
-                "Shandaar performance! Aap Bihar Board Topper Zone (85%+) mein hain — isi accuracy ko maintain karein."
+                "Shandaar performance! Aap Bihar Board Topper Zone (85%+) mein hain â€” isi accuracy ko maintain karein."
               )}
             </p>
           </div>
@@ -184,7 +184,7 @@ function CutoffDivisionCard({
           >
             <Award className="h-4 w-4" />
             <span>
-              {currentDivision.label} • {round2(safePct)}%
+              {currentDivision.label} â€¢ {round2(safePct)}%
             </span>
           </div>
         </div>
@@ -259,7 +259,7 @@ function CutoffDivisionCard({
                     achieved ? "text-emerald-700" : "text-slate-500"
                   }`}
                 >
-                  {achieved ? "Achieved ✓" : `${gap} marks away`}
+                  {achieved ? "Achieved âœ“" : `${gap} marks away`}
                 </p>
               </div>
             );
@@ -294,20 +294,20 @@ function CutoffDivisionCard({
 
   const statusConfig = isQualified
     ? {
-        badge: `✅ Likely Qualified (${selectedCategory})`,
+        badge: `âœ… Likely Qualified (${selectedCategory})`,
         badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
         barColor: "bg-emerald-600",
         icon: CheckCircle2,
       }
     : isBorderline
       ? {
-          badge: `🔥 Borderline • Very Close (${selectedCategory})`,
+          badge: `ðŸ”¥ Borderline â€¢ Very Close (${selectedCategory})`,
           badgeClass: "bg-amber-100 text-amber-900 border-amber-200",
           barColor: "bg-amber-500",
           icon: Flame,
         }
       : {
-          badge: `⚠️ Below ${selectedCategory} Cutoff`,
+          badge: `âš ï¸ Below ${selectedCategory} Cutoff`,
           badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
           barColor: "bg-rose-500",
           icon: AlertTriangle,
@@ -323,7 +323,7 @@ function CutoffDivisionCard({
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-blue-700">
             <Target className="h-3.5 w-3.5" />
             Expected Cutoff Predictor
-            {targetExam ? ` • ${targetExam}` : ""}
+            {targetExam ? ` â€¢ ${targetExam}` : ""}
           </span>
 
           <h3 className="mt-2 text-lg font-extrabold text-slate-900">
@@ -347,7 +347,7 @@ function CutoffDivisionCard({
             {isQualified
               ? "Safe zone mein hain! Negative marking control rakhein taaki final merit list mein rank aur upar jaye."
               : projectedMarks && projectedMarks >= selectedCutoffMarks
-                ? `Sirf avoidable mistakes bachane se aapka score ${projectedMarks}/${safeTotal} hota — aap ${selectedCategory} cutoff clear kar lete!`
+                ? `Sirf avoidable mistakes bachane se aapka score ${projectedMarks}/${safeTotal} hota â€” aap ${selectedCategory} cutoff clear kar lete!`
                 : projectedMarks
                   ? `Agar avoidable mistakes na hoti, toh aapka score ${projectedMarks}/${safeTotal} hota (${round2(
                       selectedCutoffMarks - projectedMarks
@@ -513,3 +513,4 @@ function CutoffDivisionCard({
 }
 
 export default CutoffDivisionCard;
+
