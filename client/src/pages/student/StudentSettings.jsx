@@ -1,49 +1,42 @@
-import {
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  useDispatch,
-  useSelector,
-} from "react-redux";
-
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
   Bell,
   Lock,
   User,
   LogOut,
-  Settings as SettingsIcon,
   Eye,
   EyeOff,
   Save,
   Sun,
   Moon,
   Monitor,
-  Palette,
   Languages,
   SlidersHorizontal,
   Check,
   ChevronRight,
-  Zap,
-  Accessibility,
+  Target,
+  Crown,
+  HelpCircle,
+  Type,
+  Timer,
+  BookOpenCheck,
+  ShieldCheck,
+  Flame,
 } from "lucide-react";
 
-import {
-  useNavigate,
-} from "react-router-dom";
-
-import {
-  toast,
-} from "sonner";
-
 import authService from "../../services/authService";
-
+import { EXAM_PREFERENCE_GROUPS } from "../../constants/examPreferences";
+import {
+  fetchProfile,
+  updateProfile,
+} from "../../redux/studentProfile/profileThunk";
 import {
   fetchNotificationPreferences,
   updateNotificationPreferences,
 } from "../../redux/studentNotificationPreference/notificationPreferenceThunk";
-
 import {
   selectNotificationPreferences,
   selectNotificationPreferencesLoading,
@@ -51,388 +44,265 @@ import {
   selectNotificationPreferencesError,
 } from "../../redux/studentNotificationPreference/notificationPreferenceSelectors";
 
+const TABS = [
+  { id: "account", label: "Account & Exam", icon: User },
+  { id: "preferences", label: "Exam & Display", icon: SlidersHorizontal },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "security", label: "Security", icon: Lock },
+];
+
+const DAILY_GOALS = [
+  { value: 15, label: "15 Qs / day", tag: "Light" },
+  { value: 30, label: "30 Qs / day", tag: "Recommended" },
+  { value: 50, label: "50 Qs / day", tag: "Board Topper" },
+  { value: 75, label: "75 Qs / day", tag: "Intense" },
+];
+
+const FONT_SIZES = [
+  { id: "normal", label: "Normal", previewClass: "text-sm" },
+  { id: "large", label: "Large", previewClass: "text-base" },
+  { id: "xlarge", label: "Extra Large", previewClass: "text-lg" },
+];
+
+const PRESERVED_PREF_KEYS = [
+  "studentTheme",
+  "studentLanguage",
+  "studentFontSize",
+  "studentDailyGoal",
+  "studentTimerAlert",
+];
+
 function StudentSettings() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  // ======================================
-  // REDUX
-  // ======================================
-
-  const notificationPreferences =
-    useSelector(
-      selectNotificationPreferences
-    );
-
-  const notificationLoading =
-    useSelector(
-      selectNotificationPreferencesLoading
-    );
-
-  const notificationUpdating =
-    useSelector(
-      selectNotificationPreferencesUpdating
-    );
-
-  const notificationError =
-    useSelector(
-      selectNotificationPreferencesError
-    );
+  const [activeTab, setActiveTab] = useState("account");
 
   // ======================================
-  // PASSWORD STATE
+  // REDUX STATE
   // ======================================
-
-  const [passwordData, setPasswordData] =
-    useState({
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    });
-
-  const [showPasswords, setShowPasswords] =
-    useState({
-      current: false,
-      new: false,
-      confirm: false,
-    });
-
-  const [changingPassword, setChangingPassword] =
-    useState(false);
-
-  const [passwordError, setPasswordError] =
-    useState("");
+  const profile = useSelector((state) => state.studentProfile?.profile);
+  const notificationPreferences = useSelector(selectNotificationPreferences);
+  const notificationLoading = useSelector(selectNotificationPreferencesLoading);
+  const notificationUpdating = useSelector(selectNotificationPreferencesUpdating);
+  const notificationError = useSelector(selectNotificationPreferencesError);
 
   // ======================================
-  // APPLICATION PREFERENCES
+  // TARGET EXAM & DAILY GOAL
   // ======================================
+  const [selectedExam, setSelectedExam] = useState("");
+  const [savingExam, setSavingExam] = useState(false);
 
-  const [theme, setTheme] = useState(
-    () =>
-      localStorage.getItem("studentTheme") ||
-      "system"
-  );
-
-  const [accentColor, setAccentColor] =
-    useState(
-      () =>
-        localStorage.getItem(
-          "studentAccentColor"
-        ) || "blue"
-    );
-
-  const [language, setLanguage] =
-    useState(
-      () =>
-        localStorage.getItem(
-          "studentLanguage"
-        ) || "en"
-    );
-
-  const [compactMode, setCompactMode] =
-    useState(
-      () =>
-        localStorage.getItem(
-          "studentCompactMode"
-        ) === "true"
-    );
-
-  const [reducedMotion, setReducedMotion] =
-    useState(
-      () =>
-        localStorage.getItem(
-          "studentReducedMotion"
-        ) === "true"
-    );
-
-  // ======================================
-  // APPLY THEME
-  // ======================================
+  const [dailyGoal, setDailyGoal] = useState(() => {
+    const saved = Number(localStorage.getItem("studentDailyGoal"));
+    return [15, 30, 50, 75].includes(saved) ? saved : 30;
+  });
 
   useEffect(() => {
-    const root =
-      document.documentElement;
+    if (!profile) {
+      dispatch(fetchProfile());
+    }
+  }, [dispatch, profile]);
+
+  useEffect(() => {
+    if (profile?.preferredExam !== undefined) {
+      setSelectedExam(profile.preferredExam || "");
+    }
+  }, [profile?.preferredExam]);
+
+  const handleSaveTargetExam = async () => {
+    if (!selectedExam) {
+      toast.error("Please select a target exam first.");
+      return;
+    }
+    if (savingExam) return;
+
+    try {
+      setSavingExam(true);
+      await dispatch(updateProfile({ preferredExam: selectedExam })).unwrap();
+      toast.success(`Target exam updated to ${selectedExam}`);
+    } catch (err) {
+      toast.error(err || "Failed to update target exam.");
+    } finally {
+      setSavingExam(false);
+    }
+  };
+
+  const handleDailyGoalChange = (val) => {
+    setDailyGoal(val);
+    localStorage.setItem("studentDailyGoal", String(val));
+    toast.success(`Daily practice goal set to ${val} questions/day.`);
+  };
+
+  // ======================================
+  // DISPLAY & EXAM ROOM PREFERENCES
+  // ======================================
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("studentTheme") || "system"
+  );
+
+  const [language, setLanguage] = useState(() => {
+    const saved = localStorage.getItem("studentLanguage");
+    return saved === "hi" ? "hi" : "en";
+  });
+
+  const [fontSize, setFontSize] = useState(() => {
+    const saved = localStorage.getItem("studentFontSize");
+    return ["normal", "large", "xlarge"].includes(saved) ? saved : "normal";
+  });
+
+  const [timerAlert, setTimerAlert] = useState(
+    () => localStorage.getItem("studentTimerAlert") !== "false"
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
 
     const applyTheme = () => {
-      const systemPrefersDark =
-        window.matchMedia(
-          "(prefers-color-scheme: dark)"
-        ).matches;
-
+      const systemPrefersDark = window.matchMedia(
+        "(prefers-color-scheme: dark)"
+      ).matches;
       const resolvedTheme =
-        theme === "system"
-          ? systemPrefersDark
-            ? "dark"
-            : "light"
-          : theme;
+        theme === "system" ? (systemPrefersDark ? "dark" : "light") : theme;
 
-      root.classList.remove(
-        "light",
-        "dark"
-      );
-
-      root.classList.add(
-        resolvedTheme
-      );
-
-      root.style.colorScheme =
-        resolvedTheme;
+      root.classList.remove("light", "dark");
+      root.classList.add(resolvedTheme);
+      root.style.colorScheme = resolvedTheme;
     };
 
     applyTheme();
+    if (theme !== "system") return;
 
-    if (theme !== "system") {
-      return;
-    }
-
-    const mediaQuery =
-      window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      );
-
-    mediaQuery.addEventListener(
-      "change",
-      applyTheme
-    );
-
-    return () => {
-      mediaQuery.removeEventListener(
-        "change",
-        applyTheme
-      );
-    };
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    mediaQuery.addEventListener("change", applyTheme);
+    return () => mediaQuery.removeEventListener("change", applyTheme);
   }, [theme]);
 
-  // ======================================
-  // APPLY ACCENT COLOR
-  // ======================================
-
   useEffect(() => {
-    document.documentElement.setAttribute(
-      "data-accent",
-      accentColor
-    );
-
-    localStorage.setItem(
-      "studentAccentColor",
-      accentColor
-    );
-  }, [accentColor]);
-
-  // ======================================
-  // APPLY COMPACT MODE
-  // ======================================
-
-  useEffect(() => {
-    const root =
-      document.documentElement;
-
-    root.classList.toggle(
-      "compact-mode",
-      compactMode
-    );
-
-    localStorage.setItem(
-      "studentCompactMode",
-      compactMode
-    );
-  }, [compactMode]);
-
-  // ======================================
-  // APPLY REDUCED MOTION
-  // ======================================
-
-  useEffect(() => {
-    const root =
-      document.documentElement;
-
-    root.classList.toggle(
-      "reduce-motion",
-      reducedMotion
-    );
-
-    localStorage.setItem(
-      "studentReducedMotion",
-      reducedMotion
-    );
-  }, [reducedMotion]);
-
-  // ======================================
-  // LANGUAGE
-  // ======================================
-
-  useEffect(() => {
-    localStorage.setItem(
-      "studentLanguage",
-      language
-    );
-
-    document.documentElement.lang =
-      language;
+    localStorage.setItem("studentLanguage", language);
+    document.documentElement.lang = language;
   }, [language]);
 
-  // ======================================
-  // THEME CHANGE
-  // ======================================
+  useEffect(() => {
+    localStorage.setItem("studentFontSize", fontSize);
+    document.documentElement.dataset.questionFontSize = fontSize;
+  }, [fontSize]);
+
+  useEffect(() => {
+    localStorage.setItem("studentTimerAlert", String(timerAlert));
+  }, [timerAlert]);
 
   const handleThemeChange = (value) => {
     setTheme(value);
-
-    localStorage.setItem(
-      "studentTheme",
-      value
-    );
-
+    localStorage.setItem("studentTheme", value);
     toast.success(
-      "Appearance preference updated."
+      `Appearance set to ${
+        value === "light" ? "Light" : value === "dark" ? "Dark" : "System Default"
+      }.`
     );
   };
 
-  // ======================================
-  // LOGOUT
-  // ======================================
+  const handleLanguageChange = (value) => {
+    setLanguage(value);
+    toast.success(
+      value === "hi"
+        ? "Default question medium set to हिन्दी."
+        : "Default question medium set to English."
+    );
+  };
 
-  const handleLogout = () => {
-    localStorage.clear();
-
-    navigate("/", {
-      replace: true,
-    });
+  const handleFontSizeChange = (value) => {
+    setFontSize(value);
+    toast.success("Question font size updated.");
   };
 
   // ======================================
-  // PASSWORD INPUT CHANGE
+  // NOTIFICATIONS
   // ======================================
+  useEffect(() => {
+    dispatch(fetchNotificationPreferences());
+  }, [dispatch]);
 
-  const handlePasswordChange = (
-    event
-  ) => {
-    const {
-      name,
-      value,
-    } = event.target;
+  const handleNotificationToggle = async (field) => {
+    if (notificationUpdating) return;
+    const currentValue = notificationPreferences?.[field];
 
-    setPasswordData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    try {
+      await dispatch(
+        updateNotificationPreferences({ [field]: !currentValue })
+      ).unwrap();
+      toast.success("Notification preference updated.");
+    } catch (error) {
+      toast.error(error || "Failed to update notification preference.");
+    }
+  };
 
+  // ======================================
+  // SECURITY / PASSWORD
+  // ======================================
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+
+  const handlePasswordChange = (event) => {
+    const { name, value } = event.target;
+    setPasswordData((prev) => ({ ...prev, [name]: value }));
     setPasswordError("");
   };
 
-  // ======================================
-  // TOGGLE PASSWORD
-  // ======================================
-
-  const togglePasswordVisibility = (
-    field
-  ) => {
-    setShowPasswords((prev) => ({
-      ...prev,
-      [field]: !prev[field],
-    }));
+  const togglePasswordVisibility = (field) => {
+    setShowPasswords((prev) => ({ ...prev, [field]: !prev[field] }));
   };
 
-  // ======================================
-  // CHANGE PASSWORD
-  // ======================================
+  const pwChecks = {
+    length: passwordData.newPassword.length >= 8,
+    upper: /[A-Z]/.test(passwordData.newPassword),
+    lower: /[a-z]/.test(passwordData.newPassword),
+    number: /[0-9]/.test(passwordData.newPassword),
+    special: /[^A-Za-z0-9]/.test(passwordData.newPassword),
+  };
 
-  const handleChangePassword = async (
-    event
-  ) => {
+  const handleChangePassword = async (event) => {
     event.preventDefault();
+    if (changingPassword) return;
 
-    if (changingPassword) {
+    const { currentPassword, newPassword, confirmPassword } = passwordData;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError("Please fill in all password fields.");
       return;
     }
-
-    const {
-      currentPassword,
-      newPassword,
-      confirmPassword,
-    } = passwordData;
-
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New password and confirm password do not match.");
+      return;
+    }
     if (
-      !currentPassword ||
-      !newPassword ||
-      !confirmPassword
+      !pwChecks.length ||
+      !pwChecks.upper ||
+      !pwChecks.lower ||
+      !pwChecks.number ||
+      !pwChecks.special
     ) {
       setPasswordError(
-        "Please fill in all password fields."
+        "Password must be 8+ characters with uppercase, lowercase, number, and special character."
       );
-
-      return;
-    }
-
-    if (
-      newPassword !==
-      confirmPassword
-    ) {
-      setPasswordError(
-        "New password and confirm password do not match."
-      );
-
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setPasswordError(
-        "New password must be at least 8 characters long."
-      );
-
-      return;
-    }
-
-    if (!/[A-Z]/.test(newPassword)) {
-      setPasswordError(
-        "New password must contain at least one uppercase letter."
-      );
-
-      return;
-    }
-
-    if (!/[a-z]/.test(newPassword)) {
-      setPasswordError(
-        "New password must contain at least one lowercase letter."
-      );
-
-      return;
-    }
-
-    if (!/[0-9]/.test(newPassword)) {
-      setPasswordError(
-        "New password must contain at least one number."
-      );
-
-      return;
-    }
-
-    if (
-      !/[^A-Za-z0-9]/.test(
-        newPassword
-      )
-    ) {
-      setPasswordError(
-        "New password must contain at least one special character."
-      );
-
       return;
     }
 
     try {
       setChangingPassword(true);
-
       setPasswordError("");
-
-      await authService.changePassword({
-        currentPassword,
-        newPassword,
-      });
-
-      toast.success(
-        "Password changed successfully."
-      );
-
+      await authService.changePassword({ currentPassword, newPassword });
+      toast.success("Password changed successfully.");
       setPasswordData({
         currentPassword: "",
         newPassword: "",
@@ -443,9 +313,7 @@ function StudentSettings() {
         error?.response?.data?.message ||
         error?.message ||
         "Failed to change password.";
-
       setPasswordError(message);
-
       toast.error(message);
     } finally {
       setChangingPassword(false);
@@ -453,743 +321,651 @@ function StudentSettings() {
   };
 
   // ======================================
-  // FETCH NOTIFICATION PREFERENCES
+  // LOGOUT (Preserves saved display preferences)
   // ======================================
+  const handleLogout = () => {
+    const savedPrefs = {};
+    PRESERVED_PREF_KEYS.forEach((k) => {
+      const v = localStorage.getItem(k);
+      if (v !== null) savedPrefs[k] = v;
+    });
 
-  useEffect(() => {
-    dispatch(
-      fetchNotificationPreferences()
-    );
-  }, [dispatch]);
+    localStorage.clear();
 
-  // ======================================
-  // NOTIFICATION TOGGLE
-  // ======================================
+    Object.entries(savedPrefs).forEach(([k, v]) => {
+      localStorage.setItem(k, v);
+    });
 
-  const handleNotificationToggle =
-    async (field) => {
-      if (notificationUpdating) {
-        return;
-      }
+    toast.success("Signed out successfully.");
+    navigate("/", { replace: true });
+  };
 
-      const currentValue =
-        notificationPreferences?.[field];
+  const ThemeIcon =
+    theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
 
-      try {
-        await dispatch(
-          updateNotificationPreferences({
-            [field]: !currentValue,
-          })
-        ).unwrap();
+  const activeFontMeta =
+    FONT_SIZES.find((f) => f.id === fontSize) || FONT_SIZES[0];
 
-        toast.success(
-          "Notification preference updated."
-        );
-      } catch (error) {
-        toast.error(
-          error ||
-            "Failed to update notification preference."
-        );
-      }
-    };
+  const isExamDirty =
+    Boolean(selectedExam) && selectedExam !== (profile?.preferredExam || "");
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6 pb-8">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
+            Settings
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Manage your target exam, study preferences, notifications, and account security.
+          </p>
+        </div>
 
-      {/* ======================================
-          HEADER
-      ====================================== */}
+        {/* Compact Appearance Dropdown in Header */}
+        <div className="flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:self-auto">
+          <ThemeIcon size={16} className="shrink-0 text-blue-600 dark:text-blue-400" />
+          <label
+            htmlFor="quick-appearance-select"
+            className="text-xs font-semibold text-slate-500 dark:text-slate-400"
+          >
+            Theme:
+          </label>
+          <select
+            id="quick-appearance-select"
+            value={theme}
+            onChange={(e) => handleThemeChange(e.target.value)}
+            className="cursor-pointer bg-transparent pr-1 text-xs font-semibold text-slate-800 outline-none dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">System</option>
+          </select>
+        </div>
+      </div>
 
-      <div>
-        <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">
-          Settings
-        </h1>
-
-        <p className="mt-2 text-slate-500 dark:text-slate-400">
-          Manage your account and student portal preferences.
-        </p>
+      {/* Tab Bar */}
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition sm:flex-none ${
+                active
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              <Icon size={16} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ======================================
-          ACCOUNT
+          TAB 1: ACCOUNT & EXAM
       ====================================== */}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
-        <SectionHeader
-          icon={
-            <User size={22} />
-          }
-          iconClassName="bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400"
-          title="Account"
-          description="Manage your student account."
-        />
-
-        <button
-          type="button"
-          onClick={() =>
-            navigate("/student/profile")
-          }
-          className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-4 text-left transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
-        >
-          <div className="flex items-center gap-3">
-
-            <User
-              size={20}
-              className="text-slate-500 dark:text-slate-400"
+      {activeTab === "account" && (
+        <div className="space-y-6">
+          {/* Target Exam Card */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <SectionHeader
+              icon={<Target size={20} />}
+              iconClassName="bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"
+              title="Target Exam Preference"
+              description="Mock Tests, Available Exams, Chapter Tests & Study Materials automatically match this exam."
             />
 
-            <div>
-              <p className="font-medium text-slate-800 dark:text-slate-100">
-                Profile
-              </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <select
+                value={selectedExam}
+                onChange={(e) => setSelectedExam(e.target.value)}
+                className="w-full flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <option value="">-- Select Your Target Exam --</option>
+                {EXAM_PREFERENCE_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.options.map((exam) => (
+                      <option key={exam} value={exam}>
+                        {exam}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
 
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                View and update your profile information.
-              </p>
+              <button
+                type="button"
+                onClick={handleSaveTargetExam}
+                disabled={savingExam || !isExamDirty}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Save size={16} />
+                {savingExam ? "Saving..." : "Save Exam"}
+              </button>
             </div>
 
-          </div>
+            {profile?.preferredExam && (
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                Active Target Exam:{" "}
+                <strong className="text-blue-600 dark:text-blue-400">
+                  {profile.preferredExam}
+                </strong>
+              </p>
+            )}
+          </section>
 
-          <ChevronRight
-            size={20}
-            className="text-slate-400"
-          />
-        </button>
+          {/* Daily Practice Goal */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <SectionHeader
+              icon={<Flame size={20} />}
+              iconClassName="bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"
+              title="Daily Practice Goal"
+              description="Set a realistic daily question target to stay consistent."
+            />
 
-      </section>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {DAILY_GOALS.map((g) => {
+                const active = dailyGoal === g.value;
+                return (
+                  <button
+                    key={g.value}
+                    type="button"
+                    onClick={() => handleDailyGoalChange(g.value)}
+                    className={`rounded-xl border p-3.5 text-left transition ${
+                      active
+                        ? "border-blue-600 bg-blue-50 ring-2 ring-blue-100 dark:bg-blue-500/15 dark:ring-blue-500/20"
+                        : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {g.label}
+                      </span>
+                      {active && <Check size={15} className="text-blue-600" />}
+                    </div>
+                    <span className="mt-1 inline-block text-xs text-slate-500 dark:text-slate-400">
+                      {g.tag}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Account Hub Quick Links */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <SectionHeader
+              icon={<User size={20} />}
+              iconClassName="bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400"
+              title="Account Hub"
+              description="Quick access to your profile, subscription, and support."
+            />
+
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              <QuickLinkRow
+                icon={<User size={18} className="text-blue-600" />}
+                title="My Profile"
+                description="View or edit your name, photo, phone, and academic info."
+                onClick={() => navigate("/student/profile")}
+              />
+              <QuickLinkRow
+                icon={<Crown size={18} className="text-amber-500" />}
+                title="Subscription & Plans"
+                description="Manage active test series plans and unlocked exams."
+                onClick={() => navigate("/student/subscription")}
+              />
+              <QuickLinkRow
+                icon={<HelpCircle size={18} className="text-emerald-600" />}
+                title="Help & Support"
+                description="Report an issue, check FAQs, or contact your coaching team."
+                onClick={() => navigate("/student/help")}
+              />
+            </div>
+
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center justify-between rounded-xl border border-red-200 bg-red-50/50 px-4 py-3.5 text-left text-red-600 transition hover:bg-red-50 dark:border-red-900/50 dark:bg-red-950/20 dark:text-red-400 dark:hover:bg-red-950/40"
+              >
+                <div className="flex items-center gap-3">
+                  <LogOut size={18} />
+                  <div>
+                    <p className="text-sm font-semibold">Sign Out</p>
+                    <p className="text-xs text-red-500/90 dark:text-red-400/80">
+                      Log out safely without losing your display preferences.
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* ======================================
-          NOTIFICATIONS
+          TAB 2: EXAM & DISPLAY PREFERENCES
       ====================================== */}
+      {activeTab === "preferences" && (
+        <div className="space-y-6">
+          {/* Compact Appearance Dropdown Row + Question Medium */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <SectionHeader
+              icon={<SlidersHorizontal size={20} />}
+              iconClassName="bg-purple-100 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400"
+              title="Display & Language"
+              description="Keep your study screen comfortable for long practice sessions."
+            />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
-        <SectionHeader
-          icon={
-            <Bell size={22} />
-          }
-          iconClassName="bg-green-100 text-green-600 dark:bg-green-500/10 dark:text-green-400"
-          title="Notifications"
-          description="Manage your notification preferences."
-        />
-
-        {notificationError && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
-            {notificationError}
-          </div>
-        )}
-
-        {notificationLoading ? (
-          <div className="space-y-3">
-
-            {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="animate-pulse rounded-xl border border-slate-200 p-4 dark:border-slate-800"
-              >
-                <div className="flex items-center justify-between">
-
-                  <div className="space-y-2">
-                    <div className="h-4 w-48 rounded bg-slate-200 dark:bg-slate-700" />
-
-                    <div className="h-3 w-48 max-w-full rounded bg-slate-200 dark:bg-slate-700" />
+            <div className="space-y-4">
+              {/* Appearance Compact Dropdown */}
+              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    <ThemeIcon size={18} />
                   </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Appearance Theme
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Choose Light, Dark, or follow your device setting.
+                    </p>
+                  </div>
+                </div>
 
-                  <div className="h-6 w-11 rounded-full bg-slate-200 dark:bg-slate-700" />
+                <select
+                  aria-label="Appearance Theme"
+                  value={theme}
+                  onChange={(e) => handleThemeChange(e.target.value)}
+                  className="w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:w-48"
+                >
+                  <option value="light">☀️ Light Mode</option>
+                  <option value="dark">🌙 Dark Mode</option>
+                  <option value="system">💻 System Default</option>
+                </select>
+              </div>
 
+              {/* Default Question Medium */}
+              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                    <Languages size={18} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Default Question Medium
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Preferred language for bilingual tests, solutions &amp; revision.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange("en")}
+                    className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                      language === "en"
+                        ? "bg-white text-blue-600 shadow-xs dark:bg-slate-900 dark:text-blue-400"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange("hi")}
+                    className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                      language === "hi"
+                        ? "bg-white text-blue-600 shadow-xs dark:bg-slate-900 dark:text-blue-400"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    हिन्दी
+                  </button>
                 </div>
               </div>
-            ))}
+            </div>
+          </section>
 
-          </div>
-        ) : (
-          <div className="space-y-3">
-
-            <NotificationToggle
-              title="Exam Notifications"
-              description="Receive updates about scheduled and available exams."
-              checked={
-                Boolean(
-                  notificationPreferences?.examNotifications
-                )
-              }
-              disabled={
-                notificationUpdating
-              }
-              onChange={() =>
-                handleNotificationToggle(
-                  "examNotifications"
-                )
-              }
+          {/* Exam Room Preferences */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <SectionHeader
+              icon={<Type size={20} />}
+              iconClassName="bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
+              title="Exam Room Experience"
+              description="Adjust question readability and exam timer reminders."
             />
 
-            <NotificationToggle
-              title="Result Notifications"
-              description="Receive notifications when exam results are available."
-              checked={
-                Boolean(
-                  notificationPreferences?.resultNotifications
-                )
-              }
-              disabled={
-                notificationUpdating
-              }
-              onChange={() =>
-                handleNotificationToggle(
-                  "resultNotifications"
-                )
-              }
-            />
+            <div className="space-y-4">
+              {/* Font Size Selector + Live Preview */}
+              <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Question Font Size
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Helpful for reading math formulas and Hindi text on mobile.
+                    </p>
+                  </div>
 
-            <NotificationToggle
-              title="Announcement Notifications"
-              description="Receive important announcements from the administration."
-              checked={
-                Boolean(
-                  notificationPreferences?.announcementNotifications
-                )
-              }
-              disabled={
-                notificationUpdating
-              }
-              onChange={() =>
-                handleNotificationToggle(
-                  "announcementNotifications"
-                )
-              }
-            />
+                  <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+                    {FONT_SIZES.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => handleFontSizeChange(f.id)}
+                        className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                          fontSize === f.id
+                            ? "bg-white text-blue-600 shadow-xs dark:bg-slate-900 dark:text-blue-400"
+                            : "text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-          </div>
-        )}
+                <div className="mt-3 rounded-lg bg-slate-50 p-3 text-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    Live Preview
+                  </p>
+                  <p className={`mt-1 font-medium ${activeFontMeta.previewClass}`}>
+                    {language === "hi"
+                      ? "Q1. प्रकाश के परावर्तन के कितने नियम होते हैं? (A) 1  (B) 2  (C) 3  (D) 4"
+                      : "Q1. How many laws of reflection of light are there? (A) 1  (B) 2  (C) 3  (D) 4"}
+                  </p>
+                </div>
+              </div>
 
-      </section>
+              {/* Last 5-Minute Timer Alert */}
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                <div className="flex items-center gap-3 pr-4">
+                  <Timer size={18} className="shrink-0 text-amber-600" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Last 5-Minute Timer Alert
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Highlight the countdown timer when 5 minutes remain in an exam.
+                    </p>
+                  </div>
+                </div>
+                <Toggle
+                  checked={timerAlert}
+                  onChange={() => {
+                    setTimerAlert((prev) => !prev);
+                    toast.success("Timer alert preference updated.");
+                  }}
+                  label="Last 5-Minute Timer Alert"
+                />
+              </div>
 
-      {/* ======================================
-          APPEARANCE
-      ====================================== */}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
-        <SectionHeader
-          icon={
-            <Palette size={22} />
-          }
-          iconClassName="bg-purple-100 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400"
-          title="Appearance"
-          description="Customize how the student portal looks."
-        />
-
-        <div className="grid gap-4 md:grid-cols-3">
-
-          <ThemeOption
-            icon={
-              <Sun size={22} />
-            }
-            title="Light"
-            description="Always use light mode."
-            active={
-              theme === "light"
-            }
-            onClick={() =>
-              handleThemeChange("light")
-            }
-          />
-
-          <ThemeOption
-            icon={
-              <Moon size={22} />
-            }
-            title="Dark"
-            description="Always use dark mode."
-            active={
-              theme === "dark"
-            }
-            onClick={() =>
-              handleThemeChange("dark")
-            }
-          />
-
-          <ThemeOption
-            icon={
-              <Monitor size={22} />
-            }
-            title="System"
-            description="Follow your device setting."
-            active={
-              theme === "system"
-            }
-            onClick={() =>
-              handleThemeChange("system")
-            }
-          />
-
+              {/* Revision Hub Auto-Sync Info */}
+              <div className="flex items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 dark:border-emerald-900/40 dark:bg-emerald-950/20">
+                <div className="flex items-center gap-3 pr-4">
+                  <BookOpenCheck size={18} className="shrink-0 text-emerald-600" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Auto-Sync Mistakes to Revision Hub
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Every wrong answer from your mock tests is automatically added to your Revision Hub.
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                  Active
+                </span>
+              </div>
+            </div>
+          </section>
         </div>
-
-      </section>
-
-      {/* ======================================
-          THEME SETTINGS
-      ====================================== */}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
-        <SectionHeader
-          icon={
-            <Palette size={22} />
-          }
-          iconClassName="bg-pink-100 text-pink-600 dark:bg-pink-500/10 dark:text-pink-400"
-          title="Theme Settings"
-          description="Choose your preferred application accent."
-        />
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
-          <AccentOption
-            title="Blue"
-            value="blue"
-            accentColor={accentColor}
-            onClick={setAccentColor}
-          />
-
-          <AccentOption
-            title="Purple"
-            value="purple"
-            accentColor={accentColor}
-            onClick={setAccentColor}
-          />
-
-          <AccentOption
-            title="Green"
-            value="green"
-            accentColor={accentColor}
-            onClick={setAccentColor}
-          />
-
-          <AccentOption
-            title="Orange"
-            value="orange"
-            accentColor={accentColor}
-            onClick={setAccentColor}
-          />
-
-        </div>
-
-      </section>
+      )}
 
       {/* ======================================
-          LANGUAGE
+          TAB 3: NOTIFICATIONS
       ====================================== */}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
-        <SectionHeader
-          icon={
-            <Languages size={22} />
-          }
-          iconClassName="bg-indigo-100 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400"
-          title="Language"
-          description="Choose your preferred application language."
-        />
-
-        <div className="grid gap-3 md:grid-cols-3">
-
-          <LanguageOption
-            title="English"
-            subtitle="English"
-            value="en"
-            active={
-              language === "en"
-            }
-            onClick={() => {
-              setLanguage("en");
-
-              toast.success(
-                "Language preference updated."
-              );
-            }}
+      {activeTab === "notifications" && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <SectionHeader
+            icon={<Bell size={20} />}
+            iconClassName="bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-400"
+            title="Notification Preferences"
+            description="Choose which alerts you want to receive on TestVeda."
           />
 
-          <LanguageOption
-            title="Hindi"
-            subtitle="हिन्दी"
-            value="hi"
-            active={
-              language === "hi"
-            }
-            onClick={() => {
-              setLanguage("hi");
-
-              toast.success(
-                "Language preference updated."
-              );
-            }}
-          />
-
-          <LanguageOption
-            title="System Default"
-            subtitle="Browser preference"
-            value="system"
-            active={
-              language === "system"
-            }
-            onClick={() => {
-              setLanguage("system");
-
-              toast.success(
-                "Language preference updated."
-              );
-            }}
-          />
-
-        </div>
-
-        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-          Language preference is saved for your account on this device.
-          Full application translation can be connected later through an
-          internationalization system.
-        </p>
-
-      </section>
-
-      {/* ======================================
-          GENERAL PREFERENCES
-      ====================================== */}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
-        <SectionHeader
-          icon={
-            <SlidersHorizontal size={22} />
-          }
-          iconClassName="bg-cyan-100 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-400"
-          title="General Preferences"
-          description="Adjust the application experience according to your preference."
-        />
-
-        <div className="space-y-3">
-
-          <PreferenceToggle
-            icon={
-              <Zap size={20} />
-            }
-            title="Compact Mode"
-            description="Use a more compact layout with reduced spacing."
-            checked={compactMode}
-            onChange={() => {
-              setCompactMode(
-                (prev) => !prev
-              );
-            }}
-          />
-
-          <PreferenceToggle
-            icon={
-              <Accessibility size={20} />
-            }
-            title="Reduce Motion"
-            description="Reduce non-essential animations and transitions."
-            checked={reducedMotion}
-            onChange={() => {
-              setReducedMotion(
-                (prev) => !prev
-              );
-            }}
-          />
-
-        </div>
-
-      </section>
-
-      {/* ======================================
-          SECURITY
-      ====================================== */}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
-        <SectionHeader
-          icon={
-            <Lock size={22} />
-          }
-          iconClassName="bg-orange-100 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400"
-          title="Security"
-          description="Manage your account security."
-        />
-
-        <form
-          onSubmit={
-            handleChangePassword
-          }
-          className="space-y-5"
-        >
-
-          <PasswordInput
-            id="currentPassword"
-            label="Current Password"
-            name="currentPassword"
-            value={
-              passwordData.currentPassword
-            }
-            onChange={
-              handlePasswordChange
-            }
-            visible={
-              showPasswords.current
-            }
-            onToggle={() =>
-              togglePasswordVisibility(
-                "current"
-              )
-            }
-            disabled={
-              changingPassword
-            }
-            autoComplete="current-password"
-            placeholder="Enter current password"
-          />
-
-          <PasswordInput
-            id="newPassword"
-            label="New Password"
-            name="newPassword"
-            value={
-              passwordData.newPassword
-            }
-            onChange={
-              handlePasswordChange
-            }
-            visible={
-              showPasswords.new
-            }
-            onToggle={() =>
-              togglePasswordVisibility(
-                "new"
-              )
-            }
-            disabled={
-              changingPassword
-            }
-            autoComplete="new-password"
-            placeholder="Enter new password"
-          />
-
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Minimum 8 characters with uppercase,
-            lowercase, number and special character.
-          </p>
-
-          <PasswordInput
-            id="confirmPassword"
-            label="Confirm New Password"
-            name="confirmPassword"
-            value={
-              passwordData.confirmPassword
-            }
-            onChange={
-              handlePasswordChange
-            }
-            visible={
-              showPasswords.confirm
-            }
-            onToggle={() =>
-              togglePasswordVisibility(
-                "confirm"
-              )
-            }
-            disabled={
-              changingPassword
-            }
-            autoComplete="new-password"
-            placeholder="Confirm new password"
-          />
-
-          {passwordError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
-              {passwordError}
+          {notificationError && (
+            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+              {notificationError}
             </div>
           )}
 
-          <div className="flex justify-end">
-
-            <button
-              type="submit"
-              disabled={
-                changingPassword
-              }
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Save size={18} />
-
-              {changingPassword
-                ? "Changing Password..."
-                : "Change Password"}
-            </button>
-
-          </div>
-
-        </form>
-
-      </section>
+          {notificationLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="animate-pulse rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-2">
+                      <div className="h-4 w-44 rounded bg-slate-200 dark:bg-slate-700" />
+                      <div className="h-3 w-64 max-w-full rounded bg-slate-200 dark:bg-slate-700" />
+                    </div>
+                    <div className="h-6 w-11 rounded-full bg-slate-200 dark:bg-slate-700" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <NotificationToggle
+                title="Exam Notifications"
+                description="Get alerted when new Weekly Tests, Pre-Boards, or Mock Tests go live."
+                checked={Boolean(notificationPreferences?.examNotifications)}
+                disabled={notificationUpdating}
+                onChange={() => handleNotificationToggle("examNotifications")}
+              />
+              <NotificationToggle
+                title="Result Notifications"
+                description="Get notified when your score, rank, and Loss Radar are ready."
+                checked={Boolean(notificationPreferences?.resultNotifications)}
+                disabled={notificationUpdating}
+                onChange={() => handleNotificationToggle("resultNotifications")}
+              />
+              <NotificationToggle
+                title="Announcement Notifications"
+                description="Receive important updates and study notices from your teachers."
+                checked={Boolean(
+                  notificationPreferences?.announcementNotifications
+                )}
+                disabled={notificationUpdating}
+                onChange={() =>
+                  handleNotificationToggle("announcementNotifications")
+                }
+              />
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ======================================
-          APPLICATION
+          TAB 4: SECURITY
       ====================================== */}
+      {activeTab === "security" && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <SectionHeader
+            icon={<ShieldCheck size={20} />}
+            iconClassName="bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400"
+            title="Account Security"
+            description="Update your password regularly to keep your account safe."
+          />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <form onSubmit={handleChangePassword} className="max-w-xl space-y-4">
+            <PasswordInput
+              id="currentPassword"
+              label="Current Password"
+              name="currentPassword"
+              value={passwordData.currentPassword}
+              onChange={handlePasswordChange}
+              visible={showPasswords.current}
+              onToggle={() => togglePasswordVisibility("current")}
+              disabled={changingPassword}
+              autoComplete="current-password"
+              placeholder="Enter current password"
+            />
 
-        <SectionHeader
-          icon={
-            <SettingsIcon size={22} />
-          }
-          iconClassName="bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-400"
-          title="Application"
-          description="Manage your student portal session."
-        />
+            <PasswordInput
+              id="newPassword"
+              label="New Password"
+              name="newPassword"
+              value={passwordData.newPassword}
+              onChange={handlePasswordChange}
+              visible={showPasswords.new}
+              onToggle={() => togglePasswordVisibility("new")}
+              disabled={changingPassword}
+              autoComplete="new-password"
+              placeholder="Enter new password"
+            />
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl border border-red-200 p-4 text-left text-red-600 transition hover:bg-red-50 dark:border-red-900/60 dark:hover:bg-red-950/30"
-        >
-          <LogOut size={20} />
+            {/* Live Password Strength Checklist */}
+            <div className="flex flex-wrap gap-2">
+              {[
+                { ok: pwChecks.length, label: "8+ chars" },
+                { ok: pwChecks.upper, label: "Uppercase" },
+                { ok: pwChecks.lower, label: "Lowercase" },
+                { ok: pwChecks.number, label: "Number" },
+                { ok: pwChecks.special, label: "Special char" },
+              ].map((item) => (
+                <span
+                  key={item.label}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    item.ok
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                  }`}
+                >
+                  <Check size={12} />
+                  {item.label}
+                </span>
+              ))}
+            </div>
 
-          <div>
-            <p className="font-semibold">
-              Logout
-            </p>
+            <PasswordInput
+              id="confirmPassword"
+              label="Confirm New Password"
+              name="confirmPassword"
+              value={passwordData.confirmPassword}
+              onChange={handlePasswordChange}
+              visible={showPasswords.confirm}
+              onToggle={() => togglePasswordVisibility("confirm")}
+              disabled={changingPassword}
+              autoComplete="new-password"
+              placeholder="Confirm new password"
+            />
 
-            <p className="text-sm text-red-500 dark:text-red-400">
-              Sign out from your student account.
-            </p>
-          </div>
-        </button>
+            {passwordError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-600 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+                {passwordError}
+              </div>
+            )}
 
-      </section>
-
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={changingPassword}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Save size={16} />
+                {changingPassword ? "Changing Password..." : "Update Password"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
     </div>
   );
 }
 
 // ======================================
-// SECTION HEADER
+// REUSABLE SUB-COMPONENTS
 // ======================================
 
-function SectionHeader({
-  icon,
-  iconClassName,
-  title,
-  description,
-}) {
+function SectionHeader({ icon, iconClassName, title, description }) {
   return (
-    <div className="mb-6 flex items-center gap-3">
-
-      <div
-        className={`rounded-xl p-3 ${iconClassName}`}
-      >
-        {icon}
-      </div>
-
+    <div className="mb-5 flex items-center gap-3">
+      <div className={`rounded-xl p-2.5 ${iconClassName}`}>{icon}</div>
       <div>
-        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
           {title}
         </h2>
-
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
           {description}
         </p>
       </div>
-
     </div>
   );
 }
 
-// ======================================
-// NOTIFICATION TOGGLE
-// ======================================
-
-function NotificationToggle({
-  title,
-  description,
-  checked,
-  disabled,
-  onChange,
-}) {
+function QuickLinkRow({ icon, title, description, onClick }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800">
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center justify-between bg-white px-4 py-3.5 text-left transition hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/70"
+    >
+      <div className="flex items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
+          {icon}
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            {title}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {description}
+          </p>
+        </div>
+      </div>
+      <ChevronRight size={18} className="shrink-0 text-slate-400" />
+    </button>
+  );
+}
 
-      <div className="pr-6">
-        <p className="font-medium text-slate-800 dark:text-slate-100">
+function NotificationToggle({ title, description, checked, disabled, onChange }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60">
+      <div className="pr-4">
+        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           {title}
         </p>
-
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           {description}
         </p>
       </div>
-
       <Toggle
         checked={checked}
         disabled={disabled}
         onChange={onChange}
         label={title}
       />
-
     </div>
   );
 }
 
-// ======================================
-// GENERAL PREFERENCE TOGGLE
-// ======================================
-
-function PreferenceToggle({
-  icon,
-  title,
-  description,
-  checked,
-  onChange,
-}) {
-  return (
-    <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800">
-
-      <div className="flex items-center gap-3">
-
-        <div className="text-slate-500 dark:text-slate-400">
-          {icon}
-        </div>
-
-        <div>
-          <p className="font-medium text-slate-800 dark:text-slate-100">
-            {title}
-          </p>
-
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {description}
-          </p>
-        </div>
-
-      </div>
-
-      <Toggle
-        checked={checked}
-        onChange={onChange}
-        label={title}
-      />
-
-    </div>
-  );
-}
-
-// ======================================
-// COMMON TOGGLE
-// ======================================
-
-function Toggle({
-  checked,
-  disabled = false,
-  onChange,
-  label,
-}) {
+function Toggle({ checked, disabled = false, onChange, label }) {
   return (
     <button
       type="button"
@@ -1199,172 +975,17 @@ function Toggle({
       disabled={disabled}
       onClick={onChange}
       className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-        checked
-          ? "bg-green-600"
-          : "bg-slate-300 dark:bg-slate-700"
-      } ${
-        disabled
-          ? "cursor-not-allowed opacity-60"
-          : "cursor-pointer"
-      }`}
+        checked ? "bg-green-600" : "bg-slate-300 dark:bg-slate-700"
+      } ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
     >
       <span
         className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition ${
-          checked
-            ? "left-6"
-            : "left-1"
+          checked ? "left-6" : "left-1"
         }`}
       />
     </button>
   );
 }
-
-// ======================================
-// THEME OPTION
-// ======================================
-
-function ThemeOption({
-  icon,
-  title,
-  description,
-  active,
-  onClick,
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-xl border p-5 text-left transition ${
-        active
-          ? "border-blue-600 bg-blue-50 ring-2 ring-blue-100 dark:bg-blue-500/10 dark:ring-blue-500/20"
-          : "border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
-      }`}
-    >
-      <div
-        className={`mb-4 flex h-10 w-10 items-center justify-center rounded-lg ${
-          active
-            ? "bg-blue-600 text-white"
-            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-        }`}
-      >
-        {icon}
-      </div>
-
-      <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-        {title}
-      </h3>
-
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-        {description}
-      </p>
-
-    </button>
-  );
-}
-
-// ======================================
-// ACCENT OPTION
-// ======================================
-
-function AccentOption({
-  title,
-  value,
-  accentColor,
-  onClick,
-}) {
-  const active =
-    accentColor === value;
-
-  const colorClasses = {
-    blue: "bg-blue-600",
-    purple: "bg-purple-600",
-    green: "bg-green-600",
-    orange: "bg-orange-500",
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        onClick(value);
-
-        toast.success(
-          `${title} accent selected.`
-        );
-      }}
-      className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
-        active
-          ? "border-blue-500 ring-2 ring-blue-100 dark:ring-blue-500/20"
-          : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
-      }`}
-    >
-      <div className="flex items-center gap-3">
-
-        <span
-          className={`h-5 w-5 rounded-full ${colorClasses[value]}`}
-        />
-
-        <span className="font-medium text-slate-800 dark:text-slate-100">
-          {title}
-        </span>
-
-      </div>
-
-      {active && (
-        <Check
-          size={18}
-          className="text-blue-600"
-        />
-      )}
-
-    </button>
-  );
-}
-
-// ======================================
-// LANGUAGE OPTION
-// ======================================
-
-function LanguageOption({
-  title,
-  subtitle,
-  active,
-  onClick,
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
-        active
-          ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
-          : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
-      }`}
-    >
-      <div>
-        <p className="font-semibold text-slate-800 dark:text-slate-100">
-          {title}
-        </p>
-
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {subtitle}
-        </p>
-      </div>
-
-      {active && (
-        <Check
-          size={18}
-          className="text-blue-600"
-        />
-      )}
-
-    </button>
-  );
-}
-
-// ======================================
-// PASSWORD INPUT
-// ======================================
 
 function PasswordInput({
   id,
@@ -1380,32 +1001,24 @@ function PasswordInput({
 }) {
   return (
     <div>
-
       <label
         htmlFor={id}
-        className="mb-2 block font-medium text-slate-700 dark:text-slate-200"
+        className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200"
       >
         {label}
       </label>
-
       <div className="relative">
-
         <input
           id={id}
-          type={
-            visible
-              ? "text"
-              : "password"
-          }
+          type={visible ? "text" : "password"}
           name={name}
           value={value}
           onChange={onChange}
           disabled={disabled}
           autoComplete={autoComplete}
-          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-12 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-500/20 dark:disabled:bg-slate-900"
+          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 pr-12 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           placeholder={placeholder}
         />
-
         <button
           type="button"
           onClick={onToggle}
@@ -1415,17 +1028,11 @@ function PasswordInput({
               ? `Hide ${label.toLowerCase()}`
               : `Show ${label.toLowerCase()}`
           }
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
         >
-          {visible ? (
-            <EyeOff size={18} />
-          ) : (
-            <Eye size={18} />
-          )}
+          {visible ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
-
       </div>
-
     </div>
   );
 }
