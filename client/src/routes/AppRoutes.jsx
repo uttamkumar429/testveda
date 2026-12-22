@@ -44,13 +44,8 @@ import ChapterTestsPage from "../pages/student/ChapterTestsPage";
 import CurrentAffairsPage from "../pages/student/CurrentAffairsPage";
 import LeaderboardPage from "../pages/student/LeaderboardPage";
 import SavedQuestionsPage from "../pages/student/SavedQuestionsPage";
+import MistakeNotebookPage from "../pages/student/MistakeNotebookPage";
 import AdminCurrentAffairs from "../pages/admin/AdminCurrentAffairs";
-import HelpCentrePage from "../pages/student/HelpCentrePage";
-import AdminSupportTickets from "../pages/admin/AdminSupportTickets";
-import MockTestsPage from "../pages/student/MockTestsPage";
-import TestSeriesPage from "../pages/student/TestSeriesPage";
-import TestSeriesDetailPage from "../pages/student/TestSeriesDetailPage";
-import AdminTestSeries from "../pages/admin/AdminTestSeries";
 import NotFoundPage from "../pages/NotFoundPage";
 
 function AppRoutes() {
@@ -158,22 +153,6 @@ function AppRoutes() {
             element={
                 <RoleProtectedRoute allowedRoles={["admin", "superAdmin"]}>
                 <AdminStudyMaterials />
-                </RoleProtectedRoute>
-            }
-        />
-        <Route
-            path="/admin/test-series"
-            element={
-                <RoleProtectedRoute allowedRoles={["admin", "superAdmin"]}>
-                <AdminTestSeries />
-                </RoleProtectedRoute>
-            }
-        />
-        <Route
-            path="/admin/support"
-            element={
-                <RoleProtectedRoute allowedRoles={["admin", "superAdmin"]}>
-                <AdminSupportTickets />
                 </RoleProtectedRoute>
             }
         />
@@ -292,14 +271,11 @@ function AppRoutes() {
                 />
 
                 <Route path="exams" element={<StudentExams />} />
-                <Route path="mock-tests" element={<MockTestsPage />} />
-                <Route path="test-series" element={<TestSeriesPage />} />
-                <Route path="test-series/:id" element={<TestSeriesDetailPage />} />
                 <Route path="chapter-tests" element={<ChapterTestsPage />} />
                 <Route path="current-affairs" element={<CurrentAffairsPage />} />
                 <Route path="leaderboard" element={<LeaderboardPage />} />
                 <Route path="bookmarks" element={<SavedQuestionsPage />} />
-                <Route path="help" element={<HelpCentrePage />} />
+                <Route path="mistake-notebook" element={<MistakeNotebookPage />} />
 
                 <Route
                     path="exam/instructions"

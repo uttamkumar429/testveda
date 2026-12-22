@@ -81,4 +81,33 @@ router.post(
   studentHubController.toggleBookmark
 );
 
+// Auto Mistake Notebook
+router.get(
+  "/mistakes",
+  protect,
+  authorize("student"),
+  studentHubController.getMistakes
+);
+
+router.post(
+  "/mistakes/log",
+  protect,
+  authorize("student"),
+  studentHubController.logMistakeAttempt
+);
+
+router.post(
+  "/mistakes/review",
+  protect,
+  authorize("student"),
+  studentHubController.submitMistakeReview
+);
+
+router.post(
+  "/mistakes/:questionId/toggle",
+  protect,
+  authorize("student"),
+  studentHubController.toggleMistakeStatus
+);
+
 module.exports = router;

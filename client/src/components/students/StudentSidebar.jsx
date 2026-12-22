@@ -17,6 +17,7 @@ import {
   Newspaper,
   Medal,
   Bookmark,
+  NotebookPen,
   LifeBuoy,
   X,
 } from "lucide-react";
@@ -49,6 +50,11 @@ const STUDENT_MENUS = [
     name: "Chapter Tests",
     icon: Layers,
     path: "/student/chapter-tests",
+  },
+  {
+    name: "Mistake Notebook",
+    icon: NotebookPen,
+    path: "/student/mistake-notebook",
   },
   {
     name: "Current Affairs",

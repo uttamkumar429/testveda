@@ -78,6 +78,49 @@ const studentHubService = {
     });
     return data?.data;
   },
+  // Auto Mistake Notebook
+  getMistakes: async ({ subject = "All", chapter = "All", status = "ALL" } = {}) => {
+    const { data } = await api.get("/student/hub/mistakes", {
+      params: { subject, chapter, status },
+    });
+    return (
+      data?.data || {
+        summary: {
+          activeCount: 0,
+          masteredCount: 0,
+          totalTracked: 0,
+          clearedPercentage: 0,
+          streakTarget: 2,
+        },
+        subjects: [],
+        chapters: [],
+        items: [],
+      }
+    );
+  },
+
+  logMistakeAttempt: async ({ questionId, selectedAnswer = null, sourceType = "CHAPTER_TEST" }) => {
+    const { data } = await api.post("/student/hub/mistakes/log", {
+      questionId,
+      selectedAnswer,
+      sourceType,
+    });
+    return data?.data;
+  },
+
+  submitMistakeReview: async ({ questionId, selectedAnswer, isCorrect }) => {
+    const { data } = await api.post("/student/hub/mistakes/review", {
+      questionId,
+      selectedAnswer,
+      isCorrect,
+    });
+    return data?.data;
+  },
+
+  toggleMistakeStatus: async (questionId) => {
+    const { data } = await api.post(`/student/hub/mistakes/${questionId}/toggle`);
+    return data?.data;
+  },
 };
 
 export default studentHubService;

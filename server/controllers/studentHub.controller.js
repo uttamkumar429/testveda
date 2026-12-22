@@ -12,6 +12,8 @@ const User = require("../models/User");
 const CurrentAffair = require("../models/CurrentAffair");
 const { notifyStudentsByExams } = require("../services/notification.service");
 const BookmarkedQuestion = require("../models/BookmarkedQuestion");
+const StudentAnswer = require("../models/StudentAnswer");
+const MistakeRecord = require("../models/MistakeRecord");
 
 // =====================================
 // 1. CHAPTER TESTS (TOPIC-WISE PRACTICE)
@@ -999,5 +1001,422 @@ exports.toggleBookmark = asyncHandler(async (req, res) => {
   return successResponse(res, 201, "Question saved for revision.", {
     bookmarked: true,
     questionId,
+  });
+});
+
+
+// =====================================
+// 5. AUTO MISTAKE NOTEBOOK
+// =====================================
+
+const MASTER_STREAK_TARGET = 2;
+
+const buildSnapshotQuestionMap = async (attempts) => {
+  const snapshotIds = [
+    ...new Set(
+      attempts
+        .map((a) => (a.testSnapshot ? String(a.testSnapshot) : ""))
+        .filter(Boolean)
+    ),
+  ];
+  const map = new Map();
+  if (snapshotIds.length === 0) return map;
+
+  const snapshots = await TestSnapshot.find({ _id: { $in: snapshotIds } })
+    .select("_id title subject questions")
+    .lean();
+
+  for (const snap of snapshots) {
+    for (const q of snap.questions || []) {
+      const qid = q.questionId ? String(q.questionId) : "";
+      if (!qid) continue;
+      map.set(qid, {
+        questionId: q.questionId,
+        subject: q.subject || snap.subject || "General",
+        chapter: q.chapter || "General",
+        difficulty: q.difficulty || "Medium",
+        question: q.question || "",
+        optionA: q.optionA || "",
+        optionB: q.optionB || "",
+        optionC: q.optionC || "",
+        optionD: q.optionD || "",
+        correctAnswer: q.correctAnswer || "",
+        explanation: q.explanation || "",
+        questionHindi: q.questionHindi || "",
+        optionAHindi: q.optionAHindi || "",
+        optionBHindi: q.optionBHindi || "",
+        optionCHindi: q.optionCHindi || "",
+        optionDHindi: q.optionDHindi || "",
+        explanationHindi: q.explanationHindi || "",
+      });
+    }
+  }
+  return map;
+};
+
+const syncStudentMistakesFromAttempts = async (studentId) => {
+  const attempts = await ExamAttempt.find({
+    student: studentId,
+    status: "SUBMITTED",
+  })
+    .select("_id testSnapshot submittedAt")
+    .sort({ submittedAt: -1 })
+    .lean();
+
+  if (attempts.length === 0) return new Map();
+
+  const attemptIds = attempts.map((a) => a._id);
+  const attemptDateMap = new Map(
+    attempts.map((a) => [String(a._id), a.submittedAt || new Date()])
+  );
+
+  const [wrongOrSkippedAnswers, snapQMap, existingRecords] = await Promise.all([
+    StudentAnswer.find({
+      attempt: { $in: attemptIds },
+      $or: [{ isCorrect: false }, { selectedAnswer: null }],
+    })
+      .select("attempt questionId selectedAnswer isCorrect answeredAt createdAt")
+      .lean(),
+    buildSnapshotQuestionMap(attempts),
+    MistakeRecord.find({ student: studentId })
+      .select("questionId lastAttemptId wrongCount skippedCount status correctStreak")
+      .lean(),
+  ]);
+
+  if (wrongOrSkippedAnswers.length === 0) return snapQMap;
+
+  const existingByQid = new Map(
+    existingRecords.map((r) => [String(r.questionId), r])
+  );
+
+  // Aggregate per questionId across un-synced attempts
+  const agg = new Map();
+  for (const ans of wrongOrSkippedAnswers) {
+    const qid = String(ans.questionId);
+    const attemptIdStr = String(ans.attempt);
+    const existing = existingByQid.get(qid);
+
+    // If this exact attempt was already synced as the lastAttemptId, skip re-counting it
+    if (existing && existing.lastAttemptId && String(existing.lastAttemptId) === attemptIdStr) {
+      continue;
+    }
+
+    const qMeta = snapQMap.get(qid);
+    const isSkipped = !ans.selectedAnswer;
+    const practicedAt = ans.answeredAt || attemptDateMap.get(attemptIdStr) || ans.createdAt || new Date();
+
+    if (!agg.has(qid)) {
+      agg.set(qid, {
+        questionId: ans.questionId,
+        subject: qMeta?.subject || "General",
+        chapter: qMeta?.chapter || "General",
+        difficulty: qMeta?.difficulty || "Medium",
+        wrongAdd: isSkipped ? 0 : 1,
+        skippedAdd: isSkipped ? 1 : 0,
+        lastSelectedAnswer: ans.selectedAnswer || null,
+        lastAttemptId: ans.attempt,
+        lastPracticedAt: practicedAt,
+        isNew: !existing,
+      });
+    } else {
+      const curr = agg.get(qid);
+      if (isSkipped) curr.skippedAdd += 1;
+      else curr.wrongAdd += 1;
+      if (new Date(practicedAt) >= new Date(curr.lastPracticedAt)) {
+        curr.lastSelectedAnswer = ans.selectedAnswer || null;
+        curr.lastAttemptId = ans.attempt;
+        curr.lastPracticedAt = practicedAt;
+      }
+    }
+  }
+
+  const bulkOps = [];
+  for (const [qid, item] of agg.entries()) {
+    const existing = existingByQid.get(qid);
+    if (!existing) {
+      bulkOps.push({
+        updateOne: {
+          filter: { student: studentId, questionId: item.questionId },
+          update: {
+            $setOnInsert: {
+              student: studentId,
+              questionId: item.questionId,
+              subject: item.subject,
+              chapter: item.chapter,
+              difficulty: item.difficulty,
+              sourceType: "MOCK_TEST",
+              wrongCount: item.wrongAdd,
+              skippedCount: item.skippedAdd,
+              correctStreak: 0,
+              status: "ACTIVE",
+              lastSelectedAnswer: item.lastSelectedAnswer,
+              lastAttemptId: item.lastAttemptId,
+              lastPracticedAt: item.lastPracticedAt,
+              masteredAt: null,
+            },
+          },
+          upsert: true,
+        },
+      });
+    }
+  }
+
+  if (bulkOps.length > 0) {
+    await MistakeRecord.bulkWrite(bulkOps, { ordered: false });
+  }
+
+  return snapQMap;
+};
+
+exports.getMistakes = asyncHandler(async (req, res) => {
+  const studentId = req.user._id;
+  const { subject = "", chapter = "", status = "ALL" } = req.query;
+
+  // Auto-sync any wrong/skipped questions from submitted mock tests
+  const snapQMap = await syncStudentMistakesFromAttempts(studentId);
+
+  const allRecords = await MistakeRecord.find({ student: studentId })
+    .sort({ status: 1, wrongCount: -1, lastPracticedAt: -1 })
+    .lean();
+
+  const questionIds = allRecords.map((r) => r.questionId);
+  const [liveQuestions, bookmarks] = await Promise.all([
+    Question.find({ _id: { $in: questionIds } })
+      .select(
+        "subject chapter difficulty question optionA optionB optionC optionD correctAnswer explanation questionHindi optionAHindi optionBHindi optionCHindi optionDHindi explanationHindi"
+      )
+      .lean(),
+    BookmarkedQuestion.find({
+      student: studentId,
+      questionId: { $in: questionIds },
+    })
+      .select("questionId")
+      .lean(),
+  ]);
+
+  const liveQMap = new Map(liveQuestions.map((q) => [String(q._id), q]));
+  const bookmarkedSet = new Set(bookmarks.map((b) => String(b.questionId)));
+
+  const enriched = allRecords
+    .map((rec) => {
+      const qid = String(rec.questionId);
+      const qData = liveQMap.get(qid) || snapQMap.get(qid);
+      if (!qData) return null;
+
+      return {
+        mistakeId: rec._id,
+        questionId: rec.questionId,
+        subject: qData.subject || rec.subject || "General",
+        chapter: qData.chapter || rec.chapter || "General",
+        difficulty: qData.difficulty || rec.difficulty || "Medium",
+        question: qData.question || "",
+        optionA: qData.optionA || "",
+        optionB: qData.optionB || "",
+        optionC: qData.optionC || "",
+        optionD: qData.optionD || "",
+        correctAnswer: qData.correctAnswer || "",
+        explanation: qData.explanation || "",
+        questionHindi: qData.questionHindi || "",
+        optionAHindi: qData.optionAHindi || "",
+        optionBHindi: qData.optionBHindi || "",
+        optionCHindi: qData.optionCHindi || "",
+        optionDHindi: qData.optionDHindi || "",
+        explanationHindi: qData.explanationHindi || "",
+        sourceType: rec.sourceType,
+        wrongCount: rec.wrongCount,
+        skippedCount: rec.skippedCount,
+        correctStreak: rec.correctStreak,
+        streakTarget: MASTER_STREAK_TARGET,
+        status: rec.status,
+        lastSelectedAnswer: rec.lastSelectedAnswer,
+        lastPracticedAt: rec.lastPracticedAt,
+        masteredAt: rec.masteredAt,
+        isBookmarked: bookmarkedSet.has(qid),
+      };
+    })
+    .filter(Boolean);
+
+  // Summary across all records
+  const activeCount = enriched.filter((x) => x.status === "ACTIVE").length;
+  const masteredCount = enriched.filter((x) => x.status === "MASTERED").length;
+  const totalTracked = enriched.length;
+  const clearedPercentage =
+    totalTracked > 0 ? Math.round((masteredCount / totalTracked) * 100) : 0;
+
+  // Grouped subject & chapter breakdown
+  const chapterMap = new Map();
+  for (const item of enriched) {
+    const key = `${item.subject}|||${item.chapter}`;
+    if (!chapterMap.has(key)) {
+      chapterMap.set(key, {
+        subject: item.subject,
+        chapter: item.chapter,
+        activeCount: 0,
+        masteredCount: 0,
+        totalCount: 0,
+      });
+    }
+    const entry = chapterMap.get(key);
+    entry.totalCount += 1;
+    if (item.status === "ACTIVE") entry.activeCount += 1;
+    else entry.masteredCount += 1;
+  }
+
+  const chapters = [...chapterMap.values()].sort(
+    (a, b) => b.activeCount - a.activeCount || a.subject.localeCompare(b.subject)
+  );
+  const subjects = [...new Set(enriched.map((x) => x.subject).filter(Boolean))].sort();
+
+  // Apply optional query filters
+  let filtered = enriched;
+  if (status === "ACTIVE" || status === "MASTERED") {
+    filtered = filtered.filter((x) => x.status === status);
+  }
+  if (subject && subject !== "All") {
+    filtered = filtered.filter((x) => x.subject === String(subject).trim());
+  }
+  if (chapter && chapter !== "All") {
+    filtered = filtered.filter((x) => x.chapter === String(chapter).trim());
+  }
+
+  return successResponse(res, 200, "Mistake notebook fetched successfully.", {
+    summary: {
+      activeCount,
+      masteredCount,
+      totalTracked,
+      clearedPercentage,
+      streakTarget: MASTER_STREAK_TARGET,
+    },
+    subjects,
+    chapters,
+    items: filtered,
+  });
+});
+
+exports.logMistakeAttempt = asyncHandler(async (req, res) => {
+  const { questionId, selectedAnswer = null, sourceType = "CHAPTER_TEST" } = req.body;
+  if (!questionId || !mongoose.isValidObjectId(questionId)) {
+    throw new ApiError(400, "Valid questionId is required.");
+  }
+
+  const q = await Question.findById(questionId)
+    .select("subject chapter difficulty")
+    .lean();
+  const isSkipped = !selectedAnswer;
+
+  const doc = await MistakeRecord.findOneAndUpdate(
+    { student: req.user._id, questionId },
+    {
+      $setOnInsert: {
+        student: req.user._id,
+        questionId,
+        subject: q?.subject || "General",
+        chapter: q?.chapter || "General",
+        difficulty: q?.difficulty || "Medium",
+        sourceType,
+      },
+      $inc: isSkipped ? { skippedCount: 1 } : { wrongCount: 1 },
+      $set: {
+        correctStreak: 0,
+        status: "ACTIVE",
+        lastSelectedAnswer: selectedAnswer || null,
+        lastPracticedAt: new Date(),
+        masteredAt: null,
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  return successResponse(res, 200, "Mistake logged in notebook.", {
+    record: doc,
+  });
+});
+
+exports.submitMistakeReview = asyncHandler(async (req, res) => {
+  const { questionId, selectedAnswer, isCorrect } = req.body;
+  if (!questionId || !mongoose.isValidObjectId(questionId)) {
+    throw new ApiError(400, "Valid questionId is required.");
+  }
+
+  const existing = await MistakeRecord.findOne({
+    student: req.user._id,
+    questionId,
+  });
+
+  if (!existing) {
+    throw new ApiError(404, "Mistake record not found.");
+  }
+
+  let masteredNow = false;
+  if (isCorrect) {
+    existing.correctStreak = (existing.correctStreak || 0) + 1;
+    if (existing.correctStreak >= MASTER_STREAK_TARGET) {
+      masteredNow = existing.status !== "MASTERED";
+      existing.status = "MASTERED";
+      existing.masteredAt = new Date();
+    }
+  } else {
+    existing.correctStreak = 0;
+    existing.wrongCount = (existing.wrongCount || 0) + 1;
+    existing.status = "ACTIVE";
+    existing.masteredAt = null;
+  }
+
+  existing.lastSelectedAnswer = selectedAnswer || null;
+  existing.lastPracticedAt = new Date();
+  await existing.save();
+
+  return successResponse(
+    res,
+    200,
+    masteredNow
+      ? "Question mastered and cleared from active mistakes!"
+      : isCorrect
+      ? `Great! Streak ${existing.correctStreak}/${MASTER_STREAK_TARGET}.`
+      : "Streak reset — added back for revision.",
+    {
+      questionId: existing.questionId,
+      correctStreak: existing.correctStreak,
+      streakTarget: MASTER_STREAK_TARGET,
+      status: existing.status,
+      masteredNow,
+      wrongCount: existing.wrongCount,
+    }
+  );
+});
+
+exports.toggleMistakeStatus = asyncHandler(async (req, res) => {
+  const { questionId } = req.params;
+  if (!questionId || !mongoose.isValidObjectId(questionId)) {
+    throw new ApiError(400, "Valid questionId is required.");
+  }
+
+  const record = await MistakeRecord.findOne({
+    student: req.user._id,
+    questionId,
+  });
+
+  if (!record) {
+    throw new ApiError(404, "Mistake record not found.");
+  }
+
+  if (record.status === "ACTIVE") {
+    record.status = "MASTERED";
+    record.correctStreak = MASTER_STREAK_TARGET;
+    record.masteredAt = new Date();
+  } else {
+    record.status = "ACTIVE";
+    record.correctStreak = 0;
+    record.masteredAt = null;
+  }
+
+  record.lastPracticedAt = new Date();
+  await record.save();
+
+  return successResponse(res, 200, "Mistake status updated.", {
+    questionId: record.questionId,
+    status: record.status,
+    correctStreak: record.correctStreak,
+    masteredAt: record.masteredAt,
   });
 });
