@@ -107,7 +107,8 @@ exports.saveAnswer = asyncHandler(async (req, res) => {
     req.body.questionId,
     req.body.selectedAnswer,
     req.body.currentQuestionIndex,
-    req.body.timeSpent
+    req.body.timeSpent,
+    req.body.confidence
   );
 
   return successResponse(

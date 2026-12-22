@@ -1118,7 +1118,8 @@ const saveAnswer = async (
   questionId,
   selectedAnswer,
   currentQuestionIndex,
-  timeSpent = 0
+  timeSpent = 0,
+  confidence = "SURE"
 ) => {
   // --------------------------------------
   // 1. Find Exam Attempt
@@ -1304,8 +1305,54 @@ const safeTimeSpent = Math.max(
 );
 
   // --------------------------------------
+  // 10.2 Normalize Confidence & Track Option Changes
+  // --------------------------------------
+
+  const normalizedConfidence =
+    confidence === "GUESS" ? "GUESS" : "SURE";
+
+  const existingAnswer = await StudentAnswer.findOne({
+    attempt: attempt._id,
+    questionId,
+  })
+    .select("selectedAnswer initialSelectedAnswer answerChanges")
+    .lean();
+
+  let initialSelectedAnswer =
+    existingAnswer?.initialSelectedAnswer || null;
+  if (!initialSelectedAnswer && isAnswered) {
+    initialSelectedAnswer = selectedAnswer;
+  }
+
+  const changedOption =
+    Boolean(existingAnswer?.selectedAnswer) &&
+    isAnswered &&
+    existingAnswer.selectedAnswer !== selectedAnswer;
+
+  // --------------------------------------
   // 11. Create / Update Student Answer
   // --------------------------------------
+
+  const updatePayload = {
+    $set: {
+      selectedAnswer,
+      initialSelectedAnswer,
+      confidence: normalizedConfidence,
+      correctAnswer:
+        question.correctAnswer,
+      isCorrect,
+      marksAwarded,
+      negativeMarksAwarded,
+      answeredAt:
+        selectedAnswer !== null
+          ? new Date()
+          : null,
+    },
+    $inc: {
+      timeSpent: safeTimeSpent,
+      ...(changedOption ? { answerChanges: 1 } : {}),
+    },
+  };
 
   const savedAnswer =
     await StudentAnswer.findOneAndUpdate(
@@ -1313,24 +1360,7 @@ const safeTimeSpent = Math.max(
         attempt: attempt._id,
         questionId,
       },
-      {
-        $set: {
-          selectedAnswer,
-          correctAnswer:
-            question.correctAnswer,
-          isCorrect,
-          marksAwarded,
-          negativeMarksAwarded,
-          answeredAt:
-            selectedAnswer !== null
-              ? new Date()
-              : null,
-        },
-
-        $inc: {
-          timeSpent: safeTimeSpent,
-        },
-      },
+      updatePayload,
       {
         returnDocument: "after",
         upsert: true,

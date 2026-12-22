@@ -439,7 +439,7 @@ function LossRadarSection({
         </div>
 
         {/* Tukka Detector & Personal Guessing ROI Card */}
-        {lossRadar?.guessAnalytics?.totalGuesses > 0 && (
+        {lossRadar?.guessAnalytics?.totalGuesses > 0 ? (
           <div className="mt-6 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 p-5 shadow-xs">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -542,6 +542,17 @@ function LossRadarSection({
                   ))}
                 </div>
               )}
+          </div>
+        ) : (
+          <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-dashed border-amber-200 bg-amber-50/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-800">
+                🎯 Tukka Detector • Guessing ROI
+              </span>
+              <p className="text-xs font-medium text-slate-600">
+                Is test mein koi question <span className="font-semibold text-amber-800">&quot;50-50 Guess&quot;</span> mark nahi hua. Agle test mein doubtful sawalon par <span className="font-semibold text-amber-800">🟡 50-50 Guess</span> tap karein!
+              </p>
+            </div>
           </div>
         )}
 
