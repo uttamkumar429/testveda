@@ -1,86 +1,48 @@
 const multer = require("multer");
 const path = require("path");
 
-// ======================================
-// MEMORY STORAGE
-// ======================================
-
 const storage = multer.memoryStorage();
-
-// ======================================
-// ALLOWED IMAGE MIME TYPES
-// ======================================
 
 const allowedMimeTypes = [
   "image/jpeg",
+  "image/jpg",
   "image/png",
   "image/webp",
+  "image/gif",
+  "image/avif",
 ];
-
-// ======================================
-// ALLOWED IMAGE EXTENSIONS
-// ======================================
 
 const allowedExtensions = [
   ".jpg",
   ".jpeg",
   ".png",
   ".webp",
+  ".gif",
+  ".avif",
 ];
 
-// ======================================
-// FILE FILTER
-// ======================================
-
 const fileFilter = (req, file, cb) => {
-  const extension = path
-    .extname(file.originalname)
-    .toLowerCase();
+  const extension = path.extname(file.originalname || "").toLowerCase();
+  const validMimeType = allowedMimeTypes.includes(file.mimetype);
+  const validExtension = allowedExtensions.includes(extension);
 
-  console.log("Uploaded file:", {
-    originalname: file.originalname,
-    mimetype: file.mimetype,
-    extension,
-    fieldname: file.fieldname,
-  });
-
-  const validMimeType =
-    allowedMimeTypes.includes(file.mimetype);
-
-  const validExtension =
-    allowedExtensions.includes(extension);
-
-  // Accept valid MIME type
-  if (validMimeType) {
-    return cb(null, true);
-  }
-
-  // Some systems/Postman may send images
-  // as application/octet-stream
-  if (
-    file.mimetype === "application/octet-stream" &&
-    validExtension
-  ) {
+  if (validMimeType || validExtension) {
     return cb(null, true);
   }
 
   return cb(
     new Error(
-      `Only JPG, JPEG, PNG and WEBP image files are allowed. Received: ${file.mimetype}`
+      `Only JPG, JPEG, PNG, and WEBP image files are allowed. Received: ${file.mimetype}`
     ),
     false
   );
 };
 
-// ======================================
-// MULTER CONFIGURATION
-// ======================================
-
 const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 2 * 1024 * 1024,
+    fileSize: 5 * 1024 * 1024, // 5 MB
   },
 });
 

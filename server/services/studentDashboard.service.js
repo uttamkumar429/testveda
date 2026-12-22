@@ -81,7 +81,7 @@ const getDashboard = async (studentId) => {
       .select("fullName email profilePhoto profileCompleted")
       .lean(),
     Profile.findOne({ userId: studentObjectId })
-      .select("preferredExam")
+      .select("preferredExam profilePhoto")
       .lean(),
   ]);
 
@@ -288,6 +288,7 @@ const getDashboard = async (studentId) => {
   return {
     student: {
       ...student,
+      profilePhoto: profile?.profilePhoto || student?.profilePhoto || "",
       preferredExam,
     },
     stats: {
