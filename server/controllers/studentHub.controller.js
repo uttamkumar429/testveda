@@ -64,6 +64,12 @@ exports.getChapters = asyncHandler(async (req, res) => {
         },
       },
     },
+    // Only show chapter tests with at least 15 questions (hide legacy 2/4/5-question chapters)
+    {
+      $match: {
+        totalQuestions: { $gte: 15 },
+      },
+    },
     {
       $project: {
         _id: 0,

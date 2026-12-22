@@ -449,7 +449,9 @@ function ChapterTestsPage() {
             >
               <option value={5} className="text-slate-900">5 Questions</option>
               <option value={10} className="text-slate-900">10 Questions</option>
+              <option value={15} className="text-slate-900">15 Questions</option>
               <option value={20} className="text-slate-900">20 Questions</option>
+              <option value={25} className="text-slate-900">25 Questions</option>
             </select>
 
             <button
