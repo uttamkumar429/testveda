@@ -4,6 +4,7 @@ import {
   Minimize2,
   ShieldAlert,
   ShieldCheck,
+  Gauge,
 } from "lucide-react";
 import CountdownTimer from "./CountdownTimer";
 
@@ -19,6 +20,7 @@ const ExamHeader = ({
   maxWarnings = 3,
   isFullscreen = false,
   onToggleFullscreen,
+  paceInfo = null,
 }) => {
   return (
     <header className="sticky top-0 z-30 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur sm:p-4 lg:p-5">
@@ -57,18 +59,40 @@ const ExamHeader = ({
             <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700 lg:hidden">
               {answeredQuestions}/{totalQuestions} Answered
             </span>
+            {paceInfo && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold lg:hidden ${paceInfo.badgeClass}`}
+              >
+                <Gauge size={11} />
+                {paceInfo.label}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Center: Desktop Progress */}
-        <div className="hidden text-center lg:block">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Progress
-          </p>
+        {/* Center: Desktop Progress + Live Pace Coach */}
+        <div className="hidden items-center gap-4 lg:flex">
+          <div className="text-center">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Progress
+            </p>
+            <h2 className="text-xl font-bold text-blue-600">
+              {answeredQuestions}/{totalQuestions}
+            </h2>
+          </div>
 
-          <h2 className="text-xl font-bold text-blue-600">
-            {answeredQuestions}/{totalQuestions}
-          </h2>
+          {paceInfo && (
+            <div
+              title={paceInfo.tooltip}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${paceInfo.badgeClass}`}
+            >
+              <Gauge size={15} />
+              <div className="text-left leading-tight">
+                <p>{paceInfo.label}</p>
+                <p className="text-[10px] opacity-80">{paceInfo.sublabel}</p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right: Timer + Fullscreen + Mobile Palette Toggle */}

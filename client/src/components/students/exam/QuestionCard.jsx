@@ -6,6 +6,9 @@ const QuestionCard = ({
   totalQuestions = 0,
   selectedAnswer,
   questionTime = 0,
+  idealSecondsPerQuestion = 45,
+  confidence = "SURE",
+  onConfidenceChange,
   onOptionSelect,
 }) => {
   if (!question) {
@@ -70,8 +73,16 @@ const QuestionCard = ({
         </span>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="rounded-lg bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-700 sm:px-3 sm:text-sm">
+          <span
+            title={`Ideal pace: ~${Math.max(15, Math.round(idealSecondsPerQuestion))}s per question`}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold sm:px-3 sm:text-sm ${
+              questionTime >= Math.max(75, Math.round(idealSecondsPerQuestion * 2))
+                ? "bg-rose-100 text-rose-700 ring-1 ring-rose-300"
+                : "bg-purple-100 text-purple-700"
+            }`}
+          >
             Time: {formatQuestionTime(questionTime)}
+            {questionTime >= Math.max(75, Math.round(idealSecondsPerQuestion * 2)) && " ⚠️"}
           </span>
 
           <span className="rounded-lg bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700 sm:px-3 sm:text-sm">
@@ -112,6 +123,45 @@ const QuestionCard = ({
       ) : (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
           No options available for this question.
+        </div>
+      )}
+
+      {/* Optional 1-Tap Confidence Tagging (Tukka Detector) */}
+      {onConfidenceChange && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5">
+          <div className="text-xs text-slate-600">
+            <span className="font-semibold text-slate-800">
+              Confidence Tag
+            </span>{" "}
+            <span className="hidden sm:inline">
+              (Optional — tracks your 50-50 Guessing ROI in Result)
+            </span>
+          </div>
+
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => onConfidenceChange("SURE")}
+              className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+                confidence !== "GUESS"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              🟢 Sure
+            </button>
+            <button
+              type="button"
+              onClick={() => onConfidenceChange("GUESS")}
+              className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+                confidence === "GUESS"
+                  ? "bg-amber-500 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              🟡 50-50 Guess
+            </button>
+          </div>
         </div>
       )}
     </article>

@@ -491,7 +491,8 @@ const saveAnswer = async (
   questionId,
   selectedAnswer,
   currentQuestionIndex,
-  timeSpent = 0
+  timeSpent = 0,
+  confidence
 ) => {
   // --------------------------------------
   // 1. Validate IDs
@@ -701,8 +702,13 @@ if (attempt.status !== "IN-PROGRESS") {
     attempt: attempt._id,
     questionId: question.questionId,
   })
-    .select("selectedAnswer initialSelectedAnswer answerChanges timeSpent")
+    .select("selectedAnswer initialSelectedAnswer answerChanges timeSpent confidence")
     .lean();
+
+  const normalizedConfidence =
+    confidence === "GUESS" || confidence === "SURE"
+      ? confidence
+      : existingAnswer?.confidence || "SURE";
 
   const initialSelectedAnswer =
     existingAnswer?.initialSelectedAnswer ??
@@ -733,6 +739,7 @@ if (attempt.status !== "IN-PROGRESS") {
           initialSelectedAnswer,
           answerChanges: nextAnswerChanges,
           timeSpent: nextTimeSpent,
+          confidence: normalizedConfidence,
           correctAnswer:
             question.correctAnswer,
           isCorrect,

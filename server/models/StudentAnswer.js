@@ -26,6 +26,11 @@ const studentAnswerSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    confidence: {
+      type: String,
+      enum: ["SURE", "GUESS"],
+      default: "SURE",
+    },
     correctAnswer: {
       type: String,
       enum: ["A", "B", "C", "D"],

@@ -2192,7 +2192,7 @@ const getResult = async (
     attempt: attempt._id,
   })
     .select(
-      "questionId selectedAnswer initialSelectedAnswer answerChanges isCorrect marksAwarded negativeMarksAwarded timeSpent"
+      "questionId selectedAnswer initialSelectedAnswer answerChanges confidence isCorrect marksAwarded negativeMarksAwarded timeSpent"
     )
     .lean();
 
@@ -2230,6 +2230,13 @@ const getResult = async (
   let wrongTimeSum = 0;
   let wrongTimeCount = 0;
 
+  let totalGuesses = 0;
+  let luckyCorrectCount = 0;
+  let luckyMarksGained = 0;
+  let wrongGuessCount = 0;
+  let guessNegativeMarksLost = 0;
+  const luckyGuessQuestions = [];
+
   const flaggedQuestions = [];
   const snapshotQuestions = Array.isArray(snapshot.questions)
     ? snapshot.questions
@@ -2249,12 +2256,44 @@ const getResult = async (
     const qMarks = Number(q.marks || 1);
     const negDeducted = Number(ans?.negativeMarksAwarded || 0);
 
+    const confidence = ans?.confidence === "GUESS" ? "GUESS" : "SURE";
+
+    if (isAnswered && confidence === "GUESS") {
+      totalGuesses += 1;
+    }
+
     if (isCorrect) {
       if (timeSpent > 0) {
         correctTimeSum += timeSpent;
         correctTimeCount += 1;
       }
+      if (confidence === "GUESS") {
+        const gained = Number(ans?.marksAwarded ?? qMarks);
+        luckyCorrectCount += 1;
+        luckyMarksGained = Number((luckyMarksGained + gained).toFixed(2));
+        luckyGuessQuestions.push({
+          questionId: q.questionId,
+          questionNumber: idx + 1,
+          subject: q.subject || snapshot.subject || "",
+          chapter: q.chapter || "",
+          question: q.question || "",
+          questionHindi: q.questionHindi || "",
+          selectedAnswer,
+          correctAnswer: q.correctAnswer,
+          marksAwarded: gained,
+          timeSpent,
+          explanation: q.explanation || "",
+          explanationHindi: q.explanationHindi || "",
+        });
+      }
       return;
+    }
+
+    if (isAnswered && confidence === "GUESS") {
+      wrongGuessCount += 1;
+      guessNegativeMarksLost = Number(
+        (guessNegativeMarksLost + negDeducted).toFixed(2)
+      );
     }
 
     const marksLost = Number(
@@ -2340,6 +2379,7 @@ const getResult = async (
       negativeMarksAwarded: negDeducted,
       explanation: q.explanation || "",
       explanationHindi: q.explanationHindi || "",
+      confidence: ans?.confidence === "GUESS" ? "GUESS" : "SURE",
       status: isAnswered ? "wrong" : "skipped",
       tags,
     });
@@ -2371,8 +2411,37 @@ const getResult = async (
     }
   }
 
+  const netGuessRoi = Number(
+    (luckyMarksGained - guessNegativeMarksLost).toFixed(2)
+  );
+  const confirmedScore = Number(
+    Math.max(0, Number(attempt.obtainedMarks || 0) - luckyMarksGained).toFixed(2)
+  );
+
+  let guessVerdict = "Aapne is test mein koi 50-50 tukka tag nahi kiya.";
+  if (totalGuesses > 0) {
+    if (netGuessRoi < 0) {
+      guessVerdict = `50-50 tukke se aapko net ${netGuessRoi} marks ka loss hua (${wrongGuessCount} galat). Negative marking mein unsure sawal skip karna behtar hai!`;
+    } else if (luckyCorrectCount > 0) {
+      guessVerdict = `Aapke ${luckyCorrectCount} sawal tukke se sahi huye (+${luckyMarksGained} marks, Net ROI: +${netGuessRoi}). In sawalon ka concept zaroor revise karein taaki asli exam mein pakka rahe!`;
+    } else {
+      guessVerdict = `Aapke ${totalGuesses} 50-50 guesses mein se ek bhi sahi nahi hua — in topics ka revision karein.`;
+    }
+  }
+
   const lossRadar = {
     hasTimingData,
+    guessAnalytics: {
+      totalGuesses,
+      luckyCorrectCount,
+      luckyMarksGained,
+      wrongGuessCount,
+      guessNegativeMarksLost,
+      netGuessRoi,
+      confirmedScore,
+      verdict: guessVerdict,
+      luckyGuessQuestions,
+    },
     thresholds: {
       sillySec: SILLY_THRESHOLD_SEC,
       timeSinkSec: TIME_SINK_THRESHOLD_SEC,

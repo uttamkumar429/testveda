@@ -103,6 +103,9 @@ const selectedLanguage =
   );
   const [currentQuestionTime, setCurrentQuestionTime] =
   useState(0);
+  const [confidenceMap, setConfidenceMap] = useState({});
+  const initialTotalTimeRef = useRef(0);
+  const [elapsedExamSeconds, setElapsedExamSeconds] = useState(0);
   const getCurrentQuestionTimeSpent =
     useCallback(() => {
       if (!questionStartTimeRef.current) {
@@ -160,6 +163,20 @@ const selectedLanguage =
     [questions]
   );
 
+  useEffect(() => {
+    if (remainingTime > 0 && initialTotalTimeRef.current === 0) {
+      initialTotalTimeRef.current = remainingTime;
+    }
+  }, [remainingTime]);
+
+  useEffect(() => {
+    if (!examQuestions.length) return;
+    const intervalId = setInterval(() => {
+      setElapsedExamSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(intervalId);
+  }, [examQuestions.length]);
+
   // ======================================
   // SAFE ANSWERS MAP
   // ======================================
@@ -178,6 +195,86 @@ const answeredQuestions =
   Object.values(answers).filter(
     (answer) => answer !== null && answer !== undefined
   ).length;
+
+  const totalExamSeconds = initialTotalTimeRef.current || remainingTime || 0;
+  const idealSecondsPerQuestion =
+    examQuestions.length > 0 && totalExamSeconds > 0
+      ? totalExamSeconds / examQuestions.length
+      : 45;
+
+  const paceInfo = useMemo(() => {
+    if (!examQuestions.length || totalExamSeconds <= 0 || elapsedExamSeconds < 15) {
+      return {
+        label: "On Track",
+        sublabel: `Ideal ~${Math.round(idealSecondsPerQuestion)}s/Q`,
+        tooltip: `Ideal pace is ~${Math.round(idealSecondsPerQuestion)} seconds per question.`,
+        badgeClass: "border-blue-200 bg-blue-50 text-blue-700",
+      };
+    }
+
+    const expectedAnswered = Math.floor(
+      elapsedExamSeconds / Math.max(10, idealSecondsPerQuestion)
+    );
+    const deltaQ = answeredQuestions - expectedAnswered;
+    const deltaMin = Math.max(
+      1,
+      Math.round((Math.abs(deltaQ) * idealSecondsPerQuestion) / 60)
+    );
+
+    if (deltaQ >= 2) {
+      return {
+        label: `Fast Pace (+${deltaMin}m)`,
+        sublabel: `Ahead by ${deltaQ} Qs`,
+        tooltip: `Great speed! You are ${deltaQ} questions ahead of ideal pace.`,
+        badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      };
+    }
+    if (deltaQ <= -2) {
+      return {
+        label: `Behind (-${deltaMin}m)`,
+        sublabel: `Speed up • ${Math.round(idealSecondsPerQuestion)}s/Q`,
+        tooltip: `You are ${Math.abs(deltaQ)} questions behind ideal pace. Skip long questions and return later.`,
+        badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
+      };
+    }
+    return {
+      label: "On Track",
+      sublabel: `Ideal ~${Math.round(idealSecondsPerQuestion)}s/Q`,
+      tooltip: `Perfect steady pace (~${Math.round(idealSecondsPerQuestion)}s/Q).`,
+      badgeClass: "border-blue-200 bg-blue-50 text-blue-700",
+    };
+  }, [
+    examQuestions.length,
+    totalExamSeconds,
+    elapsedExamSeconds,
+    idealSecondsPerQuestion,
+    answeredQuestions,
+  ]);
+
+  const handleConfidenceChange = (nextLevel) => {
+    if (!currentQuestionId) return;
+    setConfidenceMap((prev) => ({
+      ...prev,
+      [currentQuestionId]: nextLevel,
+    }));
+    const existingOpt = answers[currentQuestionId];
+    if (existingOpt && activeAttemptId) {
+      enqueueServerWrite(() =>
+        dispatch(
+          saveAnswer({
+            attemptId: activeAttemptId,
+            payload: {
+              questionId: currentQuestionId,
+              selectedAnswer: existingOpt,
+              currentQuestionIndex,
+              timeSpent: 0,
+              confidence: nextLevel,
+            },
+          })
+        ).unwrap()
+      ).catch(() => {});
+    }
+  };
 
   // ======================================
   // CURRENT QUESTION
@@ -536,6 +633,8 @@ await enqueueServerWrite(() =>
         currentQuestionIndex,
 
         timeSpent,
+
+        confidence: confidenceMap[currentQuestionId] || "SURE",
       },
     })
   ).unwrap()
@@ -1319,6 +1418,7 @@ const handleQuestionClick =
         onToggleFullscreen={
           supportsFullscreen ? handleToggleFullscreen : undefined
         }
+        paceInfo={paceInfo}
       />
 
       {/* ====================================
@@ -1382,6 +1482,15 @@ const handleQuestionClick =
             }
             questionTime={
               currentQuestionTime
+            }
+            idealSecondsPerQuestion={
+              idealSecondsPerQuestion
+            }
+            confidence={
+              confidenceMap[currentQuestionId] || "SURE"
+            }
+            onConfidenceChange={
+              handleConfidenceChange
             }
             onOptionSelect={
               handleOptionSelect
