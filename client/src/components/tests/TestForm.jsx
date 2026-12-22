@@ -472,10 +472,18 @@ function TestForm({
           onChange={handleChange}
           className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         >
-          <option value="FULL_LENGTH">Full Length Mock Test</option>
-          <option value="HALF_LENGTH">Half Length Mock Test</option>
-          <option value="SECTIONAL">Sectional / Subject Mock</option>
-          <option value="GENERAL">General Practice Test</option>
+          <optgroup label="Mock Tests Section">
+            <option value="FULL_LENGTH">Full Length Mock Test (Mock Tests)</option>
+            <option value="HALF_LENGTH">Half Length Mock Test (Mock Tests)</option>
+            <option value="SECTIONAL">Sectional Test (Mock Tests &amp; Available Exams)</option>
+          </optgroup>
+          <optgroup label="Available Exams (Coaching / Scheduled)">
+            <option value="MIX_TEST">Mix Test (Available Exams)</option>
+            <option value="WEEKLY_TEST">Weekly Test (Available Exams)</option>
+            <option value="PRE_BOARD">Pre-Board Exam (Available Exams)</option>
+            <option value="DAILY_QUIZ">Daily Quiz (Available Exams)</option>
+            <option value="GENERAL">General Class Test (Available Exams)</option>
+          </optgroup>
         </select>
         <p className="mt-1 text-xs text-slate-500">
           Students can filter Full Length and Half Length mock tests in the Mock Tests section.

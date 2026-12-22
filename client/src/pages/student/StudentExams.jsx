@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
@@ -53,6 +53,62 @@ function StudentExams() {
   const loading = useSelector(selectExamLoading);
   const error = useSelector(selectExamError);
   const [paymentExamId, setPaymentExamId] = useState(null);
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+
+  const AVAILABLE_EXAM_TYPES = useMemo(
+    () =>
+      new Set([
+        "MIX_TEST",
+        "SECTIONAL",
+        "WEEKLY_TEST",
+        "PRE_BOARD",
+        "DAILY_QUIZ",
+        "GENERAL",
+      ]),
+    []
+  );
+
+  const CATEGORY_TABS = useMemo(
+    () => [
+      { id: "ALL", label: "All Exams" },
+      { id: "MIX_TEST", label: "Mix Test" },
+      { id: "WEEKLY_TEST", label: "Weekly Test" },
+      { id: "PRE_BOARD", label: "Pre-Board" },
+      { id: "DAILY_QUIZ", label: "Daily Quiz" },
+      { id: "SECTIONAL", label: "Sectional" },
+    ],
+    []
+  );
+
+  const scheduledExams = useMemo(
+    () =>
+      (exams || []).filter((exam) =>
+        AVAILABLE_EXAM_TYPES.has(exam.mockType || "FULL_LENGTH")
+      ),
+    [exams, AVAILABLE_EXAM_TYPES]
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts = {
+      ALL: scheduledExams.length,
+      MIX_TEST: 0,
+      WEEKLY_TEST: 0,
+      PRE_BOARD: 0,
+      DAILY_QUIZ: 0,
+      SECTIONAL: 0,
+      GENERAL: 0,
+    };
+    scheduledExams.forEach((e) => {
+      const mt = e.mockType || "GENERAL";
+      if (mt in counts) counts[mt] += 1;
+    });
+    return counts;
+  }, [scheduledExams]);
+
+  const filteredExams = useMemo(() => {
+    if (categoryFilter === "ALL") return scheduledExams;
+    return scheduledExams.filter((e) => (e.mockType || "GENERAL") === categoryFilter);
+  }, [scheduledExams, categoryFilter]);
 
   useEffect(() => {
     dispatch(fetchAvailableExams());
@@ -222,7 +278,7 @@ function StudentExams() {
           </h1>
 
           <p className="mt-1 text-slate-500">
-            Start your scheduled examinations.
+            Mix Tests, Weekly Tests, Pre-Board, Daily Quizzes & Sectional Tests.
           </p>
         </div>
 
@@ -258,26 +314,65 @@ function StudentExams() {
         )}
       </div>
 
+      {/* Category Filter Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        {CATEGORY_TABS.map((tab) => {
+          const active = categoryFilter === tab.id;
+          const count = categoryCounts[tab.id] || 0;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setCategoryFilter(tab.id)}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+                active
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs ${
+                  active
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Empty */}
 
-      {exams.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-16 text-center">
+      {filteredExams.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-14 text-center">
 
           <h2 className="text-2xl font-semibold text-slate-700">
-            No Exams Available
+            No Scheduled Exams Available
           </h2>
 
           <p className="mt-3 text-slate-500">
             {profile?.preferredExam
-              ? `No scheduled exams found for ${profile.preferredExam} right now.`
-              : "Your upcoming examinations will appear here. Set your Exam Preference in Profile to see exam-specific tests."}
+              ? `No Mix Test, Weekly Test, Pre-Board, Daily Quiz, or Sectional test found for ${profile.preferredExam} right now.`
+              : "Your upcoming coaching & scheduled exams will appear here. Set your Exam Preference in Profile first."}
           </p>
+
+          <button
+            type="button"
+            onClick={() => navigate("/student/mock-tests")}
+            className="mt-6 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+          >
+            Explore Full &amp; Half Length Mock Tests →
+          </button>
 
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
 
-          {exams.map((exam) => (
+          {filteredExams.map((exam) => (
             <ExamCard
               key={exam._id}
               exam={exam}

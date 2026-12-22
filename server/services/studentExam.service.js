@@ -128,7 +128,7 @@ const getAvailableExams = async (
 
     TestSnapshot.find(filter)
       .select(
-        "title subject duration totalMarks totalQuestions startTime endTime publishedAt"
+        "title subject targetExam mockType duration totalMarks totalQuestions startTime endTime publishedAt isPaid price"
       )
       .sort(sortOption)
       .skip(skip)

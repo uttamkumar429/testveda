@@ -180,7 +180,7 @@ const test = await Test.create({
   subject: testData.subject.trim(),
 
   targetExam: String(testData.targetExam || "").trim(),
-  mockType: ["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL", "GENERAL"].includes(testData.mockType) ? testData.mockType : "FULL_LENGTH",
+  mockType: ["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL", "MIX_TEST", "WEEKLY_TEST", "PRE_BOARD", "DAILY_QUIZ", "GENERAL"].includes(testData.mockType) ? testData.mockType : "FULL_LENGTH",
 
   description:
     testData.description?.trim() || "",
@@ -558,7 +558,7 @@ const updateData = {
       ? String(data.targetExam || "").trim()
       : test.targetExam || "",
   mockType:
-    data.mockType !== undefined && ["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL", "GENERAL"].includes(data.mockType)
+    data.mockType !== undefined && ["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL", "MIX_TEST", "WEEKLY_TEST", "PRE_BOARD", "DAILY_QUIZ", "GENERAL"].includes(data.mockType)
       ? data.mockType
       : test.mockType || "FULL_LENGTH",
 

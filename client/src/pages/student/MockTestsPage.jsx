@@ -96,18 +96,31 @@ function MockTestsPage() {
 
   const preferredExam = profile?.preferredExam || "";
 
+  const MOCK_ONLY_TYPES = useMemo(
+    () => new Set(["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL"]),
+    []
+  );
+
+  const mockExams = useMemo(
+    () =>
+      exams.filter((e) =>
+        MOCK_ONLY_TYPES.has(e.mockType || "FULL_LENGTH")
+      ),
+    [exams, MOCK_ONLY_TYPES]
+  );
+
   const counts = useMemo(() => {
-    const c = { ALL: exams.length, FULL_LENGTH: 0, HALF_LENGTH: 0, SECTIONAL: 0 };
-    exams.forEach((e) => {
+    const c = { ALL: mockExams.length, FULL_LENGTH: 0, HALF_LENGTH: 0, SECTIONAL: 0 };
+    mockExams.forEach((e) => {
       const mt = e.mockType || "FULL_LENGTH";
       if (mt in c) c[mt] += 1;
     });
     return c;
-  }, [exams]);
+  }, [mockExams]);
 
   const filteredMocks = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return exams.filter((exam) => {
+    return mockExams.filter((exam) => {
       const mt = exam.mockType || "FULL_LENGTH";
       if (lengthFilter !== "ALL" && mt !== lengthFilter) return false;
       if (priceFilter === "FREE" && exam.isPaid) return false;
@@ -118,7 +131,7 @@ function MockTestsPage() {
       }
       return true;
     });
-  }, [exams, lengthFilter, priceFilter, search]);
+  }, [mockExams, lengthFilter, priceFilter, search]);
 
   const handleStartOrUnlock = async (exam) => {
     if (!exam?._id) return;
