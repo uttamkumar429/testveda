@@ -3,20 +3,17 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import {
   LayoutDashboard,
-  BookOpen,
   Award,
   FileCheck2,
   FileText,
   Trophy,
   History,
   CreditCard,
-  User,
   Settings,
   LogOut,
   Layers,
   Newspaper,
   Medal,
-  Bookmark,
   NotebookPen,
   LifeBuoy,
   X,
@@ -30,11 +27,6 @@ const STUDENT_MENUS = [
     name: "Dashboard",
     icon: LayoutDashboard,
     path: "/student/dashboard",
-  },
-  {
-    name: "Available Exams",
-    icon: BookOpen,
-    path: "/student/exams",
   },
   {
     name: "Mock Tests",
@@ -52,29 +44,9 @@ const STUDENT_MENUS = [
     path: "/student/chapter-tests",
   },
   {
-    name: "Mistake Notebook",
+    name: "Revision Hub",
     icon: NotebookPen,
     path: "/student/mistake-notebook",
-  },
-  {
-    name: "Current Affairs",
-    icon: Newspaper,
-    path: "/student/current-affairs",
-  },
-  {
-    name: "Leaderboard",
-    icon: Medal,
-    path: "/student/leaderboard",
-  },
-  {
-    name: "Saved Questions",
-    icon: Bookmark,
-    path: "/student/bookmarks",
-  },
-  {
-    name: "Study Material",
-    icon: FileText,
-    path: "/student/study-materials",
   },
   {
     name: "PYQ",
@@ -82,19 +54,29 @@ const STUDENT_MENUS = [
     path: "/student/pyq",
   },
   {
+    name: "Current Affairs",
+    icon: Newspaper,
+    path: "/student/current-affairs",
+  },
+  {
+    name: "Study Material",
+    icon: FileText,
+    path: "/student/study-materials",
+  },
+  {
     name: "Results",
     icon: Trophy,
     path: "/student/results/history",
   },
   {
+    name: "Leaderboard",
+    icon: Medal,
+    path: "/student/leaderboard",
+  },
+  {
     name: "Subscription",
     icon: CreditCard,
     path: "/student/subscription",
-  },
-  {
-    name: "Profile",
-    icon: User,
-    path: "/student/profile",
   },
   {
     name: "Settings",

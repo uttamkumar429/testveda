@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import {
   NotebookPen,
   CheckCircle2,
@@ -44,8 +44,9 @@ function MistakeNotebookPage() {
   const [subjects, setSubjects] = useState([]);
   const [chapters, setChapters] = useState([]);
   const [items, setItems] = useState([]);
+  const [savedItems, setSavedItems] = useState([]);
 
-  const [tab, setTab] = useState("ACTIVE"); // ACTIVE | MASTERED
+  const [tab, setTab] = useState("ACTIVE"); // ACTIVE | MASTERED | SAVED
   const [selectedSubject, setSelectedSubject] = useState("All");
   const [selectedChapter, setSelectedChapter] = useState("All");
   const [search, setSearch] = useState("");
@@ -69,7 +70,11 @@ function MistakeNotebookPage() {
   const loadMistakes = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await studentHubService.getMistakes({ status: "ALL" });
+      const [data, savedList] = await Promise.all([
+        studentHubService.getMistakes({ status: "ALL" }),
+        studentHubService.getBookmarks().catch(() => []),
+      ]);
+      setSavedItems(Array.isArray(savedList) ? savedList : []);
       setSummary(
         data.summary || {
           activeCount: 0,
@@ -100,8 +105,17 @@ function MistakeNotebookPage() {
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return items.filter((item) => {
-      if (item.status !== tab) return false;
+    const sourceList =
+      tab === "SAVED"
+        ? savedItems.map((s) => ({
+            ...s,
+            questionId: s.questionId || s._id,
+            status: "SAVED",
+            isBookmarked: true,
+          }))
+        : items;
+    return sourceList.filter((item) => {
+      if (tab !== "SAVED" && item.status !== tab) return false;
       if (selectedSubject !== "All" && item.subject !== selectedSubject) {
         return false;
       }
@@ -214,13 +228,19 @@ function MistakeNotebookPage() {
   const handleToggleBookmark = async (questionId) => {
     try {
       const res = await studentHubService.toggleBookmark(questionId);
+      const bookmarked = Boolean(res?.bookmarked);
       setItems((prev) =>
         prev.map((item) =>
           String(item.questionId) === String(questionId)
-            ? { ...item, isBookmarked: Boolean(res?.bookmarked) }
+            ? { ...item, isBookmarked: bookmarked }
             : item
         )
       );
+      if (!bookmarked) {
+        setSavedItems((prev) =>
+          prev.filter((s) => String(s._id || s.questionId) !== String(questionId))
+        );
+      }
       toast.success(res?.bookmarked ? "Saved for revision." : "Removed from saved.");
     } catch {
       toast.error("Could not update bookmark.");
@@ -452,10 +472,10 @@ function MistakeNotebookPage() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-xs">
               <NotebookPen size={14} />
-              Auto Error-Log &amp; Mastery Tracker
+              Mistakes + Mastered + Saved in One Place
             </div>
             <h1 className="text-2xl font-extrabold sm:text-3xl">
-              Mistake Notebook
+              Revision Hub
             </h1>
             <p className="max-w-xl text-sm text-blue-50">
               Every wrong and skipped question from your Mock Tests is collected here automatically. Answer a question right 2 times in a row to mark it Mastered.
@@ -473,6 +493,12 @@ function MistakeNotebookPage() {
               <div className="text-2xl font-extrabold">{summary.masteredCount}</div>
               <div className="text-[11px] font-medium text-blue-100">
                 Mastered
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white/15 px-4 py-3 text-center backdrop-blur-xs">
+              <div className="text-2xl font-extrabold">{savedItems.length}</div>
+              <div className="text-[11px] font-medium text-blue-100">
+                Saved
               </div>
             </div>
             <div className="rounded-2xl bg-white/15 px-4 py-3 text-center backdrop-blur-xs">
@@ -531,6 +557,17 @@ function MistakeNotebookPage() {
               }`}
             >
               Mastered ({summary.masteredCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("SAVED")}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                tab === "SAVED"
+                  ? "bg-white text-amber-600 shadow-xs dark:bg-slate-900 dark:text-amber-400"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
+              }`}
+            >
+              Saved ({savedItems.length})
             </button>
           </div>
 
@@ -641,6 +678,8 @@ function MistakeNotebookPage() {
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
             {tab === "ACTIVE"
               ? "No pending mistakes found!"
+              : tab === "SAVED"
+              ? "No saved questions yet"
               : "No mastered questions yet"}
           </h3>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
@@ -678,7 +717,12 @@ function MistakeNotebookPage() {
                         Skipped {item.skippedCount}x
                       </span>
                     )}
-                    {item.status === "MASTERED" ? (
+                    {tab === "SAVED" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                        <BookmarkCheck size={12} />
+                        Saved
+                      </span>
+                    ) : item.status === "MASTERED" ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                         <CheckCircle2 size={12} />
                         Mastered
@@ -703,6 +747,7 @@ function MistakeNotebookPage() {
                         <Bookmark size={18} />
                       )}
                     </button>
+                    {tab !== "SAVED" && (
                     <button
                       type="button"
                       onClick={() => handleToggleStatus(item.questionId)}
@@ -720,6 +765,7 @@ function MistakeNotebookPage() {
                         </>
                       )}
                     </button>
+                    )}
                   </div>
                 </div>
 
