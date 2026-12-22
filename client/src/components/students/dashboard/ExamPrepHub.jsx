@@ -34,7 +34,7 @@ function ExamPrepHub({ stats = {} }) {
     const loadHubData = async () => {
       const [notesRes, seriesRes, caRes] = await Promise.allSettled([
         studyMaterialService.getMaterials({ page: 1, limit: 1 }),
-        testSeriesService.getSeriesList({ examCategory: "My Exam" }),
+        testSeriesService.getStudentSeries({ examCategory: "My Exam" }),
         studentHubService.getCurrentAffairs({ category: "All" }),
       ]);
 
@@ -51,13 +51,11 @@ function ExamPrepHub({ stats = {} }) {
       let seriesTotal = 0;
       if (seriesRes.status === "fulfilled") {
         const sd = seriesRes.value?.data?.data || seriesRes.value;
-        const list = Array.isArray(sd?.items)
-          ? sd.items
-          : Array.isArray(sd?.series)
-            ? sd.series
-            : Array.isArray(sd)
-              ? sd
-              : [];
+        const list = Array.isArray(sd?.series)
+          ? sd.series
+          : Array.isArray(sd)
+            ? sd
+            : [];
         seriesTotal = list.length;
         if (!detectedExam && sd?.preferredExam) {
           detectedExam = sd.preferredExam;
@@ -101,7 +99,7 @@ function ExamPrepHub({ stats = {} }) {
   const cards = [
     {
       title: "Full & Half Mock Tests",
-      badge: `${stats?.availableExams ?? 0} live`,
+      badge: `${stats?.mockTestsCount ?? 0} live`,
       description: preferredExam
         ? `Timed full-length & half-length mocks tailored for ${preferredExam}.`
         : "Practice full-length and half-length exam-oriented mock tests.",
