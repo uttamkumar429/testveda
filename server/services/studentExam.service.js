@@ -490,7 +490,8 @@ const saveAnswer = async (
   attemptId,
   questionId,
   selectedAnswer,
-  currentQuestionIndex
+  currentQuestionIndex,
+  timeSpent = 0
 ) => {
   // --------------------------------------
   // 1. Validate IDs
@@ -689,7 +690,35 @@ if (attempt.status !== "IN-PROGRESS") {
       ? configuredNegativeMarks
       : 0;
 
-  // 14. Upsert Student Answer
+  // 14. Upsert Student Answer (with timeSpent & first-instinct tracking)
+
+  const safeDeltaTime = Math.min(
+    Math.max(Math.round(Number(timeSpent) || 0), 0),
+    7200
+  );
+
+  const existingAnswer = await StudentAnswer.findOne({
+    attempt: attempt._id,
+    questionId: question.questionId,
+  })
+    .select("selectedAnswer initialSelectedAnswer answerChanges timeSpent")
+    .lean();
+
+  const initialSelectedAnswer =
+    existingAnswer?.initialSelectedAnswer ??
+    (isAnswered ? selectedAnswer : null);
+
+  const didChangeOption = Boolean(
+    existingAnswer?.selectedAnswer &&
+      isAnswered &&
+      existingAnswer.selectedAnswer !== selectedAnswer
+  );
+
+  const nextAnswerChanges =
+    Number(existingAnswer?.answerChanges || 0) + (didChangeOption ? 1 : 0);
+
+  const nextTimeSpent =
+    Number(existingAnswer?.timeSpent || 0) + safeDeltaTime;
 
   const savedAnswer =
     await StudentAnswer.findOneAndUpdate(
@@ -701,6 +730,9 @@ if (attempt.status !== "IN-PROGRESS") {
       {
         $set: {
           selectedAnswer,
+          initialSelectedAnswer,
+          answerChanges: nextAnswerChanges,
+          timeSpent: nextTimeSpent,
           correctAnswer:
             question.correctAnswer,
           isCorrect,

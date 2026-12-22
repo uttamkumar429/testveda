@@ -16,6 +16,16 @@ const studentAnswerSchema = new mongoose.Schema(
       enum: ["A", "B", "C", "D", null],
       default: null,
     },
+    initialSelectedAnswer: {
+      type: String,
+      enum: ["A", "B", "C", "D", null],
+      default: null,
+    },
+    answerChanges: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     correctAnswer: {
       type: String,
       enum: ["A", "B", "C", "D"],

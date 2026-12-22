@@ -107,6 +107,7 @@ exports.saveAnswer = asyncHandler(
       questionId,
       selectedAnswer,
       currentQuestionIndex,
+      timeSpent = 0,
     } = req.body;
 
     const result = await saveAnswer(
@@ -119,7 +120,9 @@ exports.saveAnswer = asyncHandler(
 
       selectedAnswer,
 
-      currentQuestionIndex
+      currentQuestionIndex,
+
+      timeSpent
 
     );
 

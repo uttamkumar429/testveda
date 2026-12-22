@@ -2095,7 +2095,7 @@ const getResult = async (
     await TestSnapshot.findById(
       attempt.testSnapshot
     )
-      .select("_id title subject")
+      .select("_id title subject questions")
       .lean();
 
   if (!snapshot) {
@@ -2137,6 +2137,237 @@ const getResult = async (
     totalParticipants > 0
       ? Number(((countAtOrBelow / totalParticipants) * 100).toFixed(2))
       : 100;
+
+  // --------------------------------------
+  // 4.75 Compute "Why You Lost Marks" Radar
+  // --------------------------------------
+
+  const SILLY_THRESHOLD_SEC = 8;
+  const TIME_SINK_THRESHOLD_SEC = 90;
+
+  const attemptAnswers = await StudentAnswer.find({
+    attempt: attempt._id,
+  })
+    .select(
+      "questionId selectedAnswer initialSelectedAnswer answerChanges isCorrect marksAwarded negativeMarksAwarded timeSpent"
+    )
+    .lean();
+
+  const answerLookup = new Map();
+  let hasTimingData = false;
+
+  for (const ans of attemptAnswers) {
+    answerLookup.set(ans.questionId.toString(), ans);
+    if (Number(ans.timeSpent || 0) > 0) {
+      hasTimingData = true;
+    }
+  }
+
+  let sillyCount = 0;
+  let sillyMarksLost = 0;
+
+  let timeSinkCount = 0;
+  let timeSinkMarksLost = 0;
+  let timeSinkWastedSec = 0;
+
+  let changedMindCount = 0;
+  let changedMindMarksLost = 0;
+
+  let conceptGapCount = 0;
+  let conceptGapMarksLost = 0;
+
+  let skippedCount = 0;
+  let skippedMarksLost = 0;
+
+  let totalMarksLost = 0;
+  let recoverableMarks = 0;
+
+  let correctTimeSum = 0;
+  let correctTimeCount = 0;
+  let wrongTimeSum = 0;
+  let wrongTimeCount = 0;
+
+  const flaggedQuestions = [];
+  const snapshotQuestions = Array.isArray(snapshot.questions)
+    ? snapshot.questions
+    : [];
+
+  snapshotQuestions.forEach((q, idx) => {
+    const qIdStr = q.questionId.toString();
+    const ans = answerLookup.get(qIdStr);
+
+    const selectedAnswer = ans?.selectedAnswer ?? null;
+    const initialSelectedAnswer = ans?.initialSelectedAnswer ?? null;
+    const answerChanges = Number(ans?.answerChanges || 0);
+    const timeSpent = Number(ans?.timeSpent || 0);
+    const isAnswered = selectedAnswer !== null && selectedAnswer !== undefined;
+    const isCorrect = Boolean(ans?.isCorrect);
+
+    const qMarks = Number(q.marks || 1);
+    const negDeducted = Number(ans?.negativeMarksAwarded || 0);
+
+    if (isCorrect) {
+      if (timeSpent > 0) {
+        correctTimeSum += timeSpent;
+        correctTimeCount += 1;
+      }
+      return;
+    }
+
+    const marksLost = Number(
+      (isAnswered ? qMarks + negDeducted : qMarks).toFixed(2)
+    );
+    totalMarksLost = Number((totalMarksLost + marksLost).toFixed(2));
+
+    if (isAnswered && timeSpent > 0) {
+      wrongTimeSum += timeSpent;
+      wrongTimeCount += 1;
+    }
+
+    const tags = [];
+
+    if (!isAnswered) {
+      skippedCount += 1;
+      skippedMarksLost = Number((skippedMarksLost + marksLost).toFixed(2));
+      tags.push("skipped");
+      if (timeSpent >= TIME_SINK_THRESHOLD_SEC) {
+        timeSinkCount += 1;
+        timeSinkMarksLost = Number((timeSinkMarksLost + marksLost).toFixed(2));
+        timeSinkWastedSec += timeSpent;
+        tags.push("time_sink");
+      }
+    } else {
+      const isSilly = timeSpent > 0 && timeSpent < SILLY_THRESHOLD_SEC;
+      const isTimeSink = timeSpent >= TIME_SINK_THRESHOLD_SEC;
+      const isChangedMind =
+        Boolean(initialSelectedAnswer) &&
+        initialSelectedAnswer === q.correctAnswer &&
+        selectedAnswer !== q.correctAnswer;
+
+      if (isSilly) {
+        sillyCount += 1;
+        sillyMarksLost = Number((sillyMarksLost + marksLost).toFixed(2));
+        tags.push("silly");
+      }
+      if (isTimeSink) {
+        timeSinkCount += 1;
+        timeSinkMarksLost = Number((timeSinkMarksLost + marksLost).toFixed(2));
+        timeSinkWastedSec += timeSpent;
+        tags.push("time_sink");
+      }
+      if (isChangedMind) {
+        changedMindCount += 1;
+        changedMindMarksLost = Number(
+          (changedMindMarksLost + marksLost).toFixed(2)
+        );
+        tags.push("changed_mind");
+      }
+
+      if (isSilly || isTimeSink || isChangedMind) {
+        recoverableMarks = Number((recoverableMarks + marksLost).toFixed(2));
+      } else {
+        conceptGapCount += 1;
+        conceptGapMarksLost = Number(
+          (conceptGapMarksLost + marksLost).toFixed(2)
+        );
+        tags.push("concept_gap");
+      }
+    }
+
+    flaggedQuestions.push({
+      questionId: q.questionId,
+      questionNumber: idx + 1,
+      subject: q.subject || snapshot.subject || "",
+      chapter: q.chapter || "",
+      difficulty: q.difficulty || "",
+      question: q.question || "",
+      questionHindi: q.questionHindi || "",
+      options: [
+        { value: "A", text: q.optionA || "", textHindi: q.optionAHindi || "" },
+        { value: "B", text: q.optionB || "", textHindi: q.optionBHindi || "" },
+        { value: "C", text: q.optionC || "", textHindi: q.optionCHindi || "" },
+        { value: "D", text: q.optionD || "", textHindi: q.optionDHindi || "" },
+      ],
+      selectedAnswer,
+      initialSelectedAnswer,
+      correctAnswer: q.correctAnswer,
+      answerChanges,
+      timeSpent,
+      marksLost,
+      negativeMarksAwarded: negDeducted,
+      explanation: q.explanation || "",
+      explanationHindi: q.explanationHindi || "",
+      status: isAnswered ? "wrong" : "skipped",
+      tags,
+    });
+  });
+
+  const maxMarksNum = Number(attempt.totalMarks || 0);
+  const projectedScore = Number(
+    Math.min(maxMarksNum, Number(attempt.obtainedMarks || 0) + recoverableMarks).toFixed(2)
+  );
+  const projectedPercentage =
+    maxMarksNum > 0
+      ? Number(((projectedScore / maxMarksNum) * 100).toFixed(2))
+      : Number(attempt.percentage || 0);
+
+  let insightHeadline =
+    "Shandaar! Is test mein aapka ek bhi mark nahi kata.";
+  if (flaggedQuestions.length > 0) {
+    if (!hasTimingData) {
+      insightHeadline =
+        "Purane test mein timer save nahi tha — ab naye tests mein Silly Mistakes (< 8s), Time Sinks (90s+) aur Option Badla automatically track honge.";
+    } else if (sillyCount > 0 && sillyCount >= changedMindCount && sillyCount >= timeSinkCount) {
+      insightHeadline = `Aapne sirf jaldbaazi (< ${SILLY_THRESHOLD_SEC}s) mein ${sillyCount} sawal galat kiye (-${sillyMarksLost} marks). Thoda ruk kar padhte toh score ${projectedScore}/${maxMarksNum} hota!`;
+    } else if (changedMindCount > 0 && changedMindCount >= timeSinkCount) {
+      insightHeadline = `${changedMindCount} sawalon mein aapka pehla option SAHI tha, badal kar galat kar diya (-${changedMindMarksLost} marks). Apne first instinct par bharosa rakho!`;
+    } else if (timeSinkCount > 0) {
+      insightHeadline = `${timeSinkCount} sawalon par 90s+ lagaye aur phir bhi -${timeSinkMarksLost} marks kate. Lambe sawal skip karke baad mein attempt karna seekho.`;
+    } else {
+      insightHeadline = `Zero Silly Mistakes! Aapki speed aur focus accha hai — ab neeche diye ${conceptGapCount} Concept Gap sawalon ka revision karo.`;
+    }
+  }
+
+  const lossRadar = {
+    hasTimingData,
+    thresholds: {
+      sillySec: SILLY_THRESHOLD_SEC,
+      timeSinkSec: TIME_SINK_THRESHOLD_SEC,
+    },
+    summary: {
+      sillyMistakes: {
+        count: sillyCount,
+        marksLost: sillyMarksLost,
+      },
+      timeSinks: {
+        count: timeSinkCount,
+        marksLost: timeSinkMarksLost,
+        totalWastedSec: timeSinkWastedSec,
+      },
+      changedMind: {
+        count: changedMindCount,
+        marksLost: changedMindMarksLost,
+      },
+      conceptGaps: {
+        count: conceptGapCount,
+        marksLost: conceptGapMarksLost,
+      },
+      skipped: {
+        count: skippedCount,
+        marksLost: skippedMarksLost,
+      },
+      totalMarksLost,
+      recoverableMarks,
+      projectedScore,
+      projectedPercentage,
+      avgTimeCorrectSec:
+        correctTimeCount > 0 ? Math.round(correctTimeSum / correctTimeCount) : 0,
+      avgTimeWrongSec:
+        wrongTimeCount > 0 ? Math.round(wrongTimeSum / wrongTimeCount) : 0,
+    },
+    insightHeadline,
+    flaggedQuestions,
+  };
 
   // --------------------------------------
   // 5. Return Finalized Result
@@ -2195,6 +2426,8 @@ const getResult = async (
 
     submittedAt:
       attempt.submittedAt,
+
+    lossRadar,
   };
 };
 // ======================================
