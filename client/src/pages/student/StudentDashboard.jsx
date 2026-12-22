@@ -33,6 +33,56 @@ const getGreeting = () => {
   return "Good Evening";
 };
 
+const isBoardExam = (examName = "") => {
+  const lower = String(examName).toLowerCase();
+  return (
+    lower.includes("board") ||
+    lower.includes("class 10") ||
+    lower.includes("class 12") ||
+    lower.includes("class 9") ||
+    lower.includes("class 11") ||
+    lower.includes("cbse") ||
+    lower.includes("icse") ||
+    lower.includes("matric") ||
+    lower.includes("inter")
+  );
+};
+
+const getSmartWelcomeLine = ({
+  preferredExam,
+  availableExams,
+  pendingMistakes,
+  bestScore,
+}) => {
+  const board = isBoardExam(preferredExam);
+
+  if (!preferredExam) {
+    return "Set your target exam to unlock tailored mock tests, smart revision, and performance insights.";
+  }
+
+  if (availableExams > 0) {
+    return board
+      ? `You have ${availableExams} scheduled ${preferredExam} test${availableExams > 1 ? "s" : ""} waiting — stay calm and give your best shot!`
+      : `You have ${availableExams} scheduled ${preferredExam} exam${availableExams > 1 ? "s" : ""} live — test your speed and accuracy today!`;
+  }
+
+  if (pendingMistakes > 0) {
+    return board
+      ? `Revise your ${pendingMistakes} pending mistake${pendingMistakes > 1 ? "s" : ""} today to boost your ${preferredExam} board score.`
+      : `Fix your ${pendingMistakes} pending mistake${pendingMistakes > 1 ? "s" : ""} and sharpen your accuracy for ${preferredExam} today.`;
+  }
+
+  if (bestScore > 0) {
+    return board
+      ? `Every focused practice session brings you closer to a top ${preferredExam} score — let's beat your ${bestScore}% best!`
+      : `Consistent timed practice wins selection — let's beat your ${bestScore}% personal best in ${preferredExam}!`;
+  }
+
+  return board
+    ? `Start your ${preferredExam} preparation strong with a chapter test or model paper today.`
+    : `Kick off your ${preferredExam} preparation with a timed mock test to benchmark your level.`;
+};
+
 function StudentDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -139,7 +189,15 @@ function StudentDashboard() {
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
             {getGreeting()}, {firstName} 👋
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="mt-1 max-w-2xl text-sm text-blue-100/95">
+            {getSmartWelcomeLine({
+              preferredExam,
+              availableExams,
+              pendingMistakes,
+              bestScore,
+            })}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {preferredExam ? (
               <>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-xs">

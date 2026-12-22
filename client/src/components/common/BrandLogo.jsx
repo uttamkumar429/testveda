@@ -1,8 +1,9 @@
 import { useId } from "react";
 
 const SIZE_MAP = {
-  sm: { icon: "h-8 w-8", text: "text-lg", sub: "text-[11px]" },
-  md: { icon: "h-10 w-10", text: "text-xl", sub: "text-xs" },
+  sm: { icon: "h-9 w-9", text: "text-xl", sub: "text-[11px]" },
+  sidebar: { icon: "h-11 w-11", text: "text-2xl", sub: "text-xs" },
+  md: { icon: "h-11 w-11", text: "text-2xl", sub: "text-xs" },
   lg: { icon: "h-12 w-12", text: "text-3xl", sub: "text-sm" },
 };
 

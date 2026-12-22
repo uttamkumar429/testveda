@@ -133,7 +133,7 @@ function StudentSidebar({ isOpen = false, onClose }) {
       >
         {/* Logo */}
         <div className="flex items-center justify-between border-b border-slate-200 p-5 lg:p-6 dark:border-slate-800">
-          <BrandLogo size="md" subtitle="Student Portal" />
+          <BrandLogo size="sidebar" subtitle="Student Portal" />
 
           <button
             type="button"
