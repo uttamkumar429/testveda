@@ -22,8 +22,8 @@ function BrandLogo({
     ? "text-white"
     : "text-slate-900 dark:text-white";
   const secondWordClass = isDark
-    ? "bg-gradient-to-r from-sky-300 via-indigo-200 to-amber-300 bg-clip-text text-transparent"
-    : "bg-gradient-to-r from-indigo-600 via-violet-600 to-amber-500 bg-clip-text text-transparent dark:from-sky-300 dark:via-indigo-300 dark:to-amber-300";
+    ? "bg-gradient-to-r from-amber-300 via-yellow-300 to-orange-400 bg-clip-text text-transparent"
+    : "bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 bg-clip-text text-transparent dark:from-amber-300 dark:via-yellow-300 dark:to-orange-400";
   const subtitleClass = isDark
     ? "text-slate-300"
     : "text-slate-500 dark:text-slate-400";
@@ -32,9 +32,9 @@ function BrandLogo({
     <div
       className={`group inline-flex items-center gap-2.5 select-none cursor-pointer ${className}`}
     >
-      {/* Interactive AbhyasVeda emblem: open Veda book + rising practice spark */}
+      {/* Interactive RankPe emblem: upward rank arrow + gold checkmark + topper crown */}
       <span
-        className={`relative inline-flex shrink-0 items-center justify-center rounded-2xl shadow-[0_6px_18px_rgba(79,70,229,0.35)] ring-2 ring-indigo-500/20 transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:shadow-[0_10px_26px_rgba(99,102,241,0.55)] group-hover:ring-amber-400/50 active:scale-95 ${s.icon}`}
+        className={`relative inline-flex shrink-0 items-center justify-center rounded-2xl shadow-[0_6px_18px_rgba(37,99,235,0.38)] ring-2 ring-blue-500/25 transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:shadow-[0_10px_26px_rgba(37,99,235,0.55)] group-hover:ring-amber-400/60 active:scale-95 ${s.icon}`}
       >
         <svg
           viewBox="0 0 64 64"
@@ -45,39 +45,33 @@ function BrandLogo({
         >
           <defs>
             <linearGradient
-              id={`avBg-${uid}`}
+              id={`rpBg-${uid}`}
               x1="4"
               y1="4"
               x2="60"
               y2="60"
               gradientUnits="userSpaceOnUse"
             >
-              <stop offset="0%" stopColor="#1D4ED8" />
-              <stop offset="52%" stopColor="#4F46E5" />
-              <stop offset="100%" stopColor="#7C3AED" />
+              <stop offset="0%" stopColor="#1E1B4B" />
+              <stop offset="52%" stopColor="#1D4ED8" />
+              <stop offset="100%" stopColor="#2563EB" />
             </linearGradient>
-            <radialGradient id={`avSun-${uid}`} cx="78%" cy="20%" r="52%">
-              <stop offset="0%" stopColor="#FDE047" stopOpacity="0.92" />
-              <stop offset="48%" stopColor="#FB923C" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#F97316" stopOpacity="0" />
-            </radialGradient>
             <linearGradient
-              id={`avGold-${uid}`}
-              x1="32"
+              id={`rpGold-${uid}`}
+              x1="22"
               y1="10"
-              x2="32"
-              y2="48"
+              x2="52"
+              y2="52"
               gradientUnits="userSpaceOnUse"
             >
               <stop offset="0%" stopColor="#FEF08A" />
-              <stop offset="60%" stopColor="#FBBF24" />
-              <stop offset="100%" stopColor="#F97316" />
+              <stop offset="55%" stopColor="#FBBF24" />
+              <stop offset="100%" stopColor="#F59E0B" />
             </linearGradient>
           </defs>
 
           {/* Rounded Emblem Base */}
-          <rect width="64" height="64" rx="16" fill={`url(#avBg-${uid})`} />
-          <rect width="64" height="64" rx="16" fill={`url(#avSun-${uid})`} />
+          <rect width="64" height="64" rx="16" fill={`url(#rpBg-${uid})`} />
 
           {/* Subtle Inner Highlight Frame */}
           <rect
@@ -91,38 +85,43 @@ function BrandLogo({
             strokeWidth="1.2"
           />
 
-          {/* Open Veda Book Left Page */}
+          {/* Topper Crown */}
           <path
-            d="M12.5 27.5C12.5 26.2 13.5 25.2 14.8 25.3C20.2 25.7 25.4 27.6 29.8 30.8V48.5C25.5 45.8 20.2 44.5 14.7 44.3C13.4 44.2 12.5 43.2 12.5 41.9V27.5Z"
-            fill="white"
-            fillOpacity="0.16"
-            stroke="white"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-
-          {/* Open Veda Book Right Page */}
-          <path
-            d="M51.5 27.5C51.5 26.2 50.5 25.2 49.2 25.3C43.8 25.7 38.6 27.6 34.2 30.8V48.5C38.5 45.8 43.8 44.5 49.3 44.3C50.6 44.2 51.5 43.2 51.5 41.9V27.5Z"
-            fill="white"
-            fillOpacity="0.16"
-            stroke="white"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-
-          {/* Rising Practice Arrow / A-Apex Emblem */}
-          <path
-            d="M32 12.5L41.5 28.5H35.6V39.5L32 36.2L28.4 39.5V28.5H22.5L32 12.5Z"
-            fill={`url(#avGold-${uid})`}
+            d="M34 21L36.5 14L41.5 18L44.5 11.5L47.5 18L52.5 14L50 21H34Z"
+            fill={`url(#rpGold-${uid})`}
             className="transition-transform duration-300 ease-out origin-center group-hover:-translate-y-0.5"
           />
 
-          {/* Animated Knowledge Spark */}
+          {/* Rising Rank Arrow */}
+          <path
+            d="M13 48L24.5 34.5L32.5 40.5L46.5 26"
+            stroke="white"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M37.5 25.5H47.5V35.5"
+            stroke="white"
+            strokeWidth="4.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Gold Checkmark Accent */}
+          <path
+            d="M27.5 46L33 51.5L48.5 36"
+            stroke={`url(#rpGold-${uid})`}
+            strokeWidth="4.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Animated Spark */}
           <circle
-            cx="48.5"
-            cy="15.5"
-            r="3"
+            cx="15"
+            cy="16"
+            r="2.6"
             fill="#FEF08A"
             className="animate-pulse"
           />
@@ -134,11 +133,11 @@ function BrandLogo({
           <span
             className={`font-extrabold tracking-tight transition-transform duration-200 group-hover:translate-x-0.5 ${s.text}`}
           >
-            <span className={firstWordClass}>Abhyas</span>
-            <span className={secondWordClass}>Veda</span>
+            <span className={firstWordClass}>Rank</span>
+            <span className={secondWordClass}>Pe</span>
           </span>
           {badge && (
-            <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+            <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
               {badge}
             </span>
           )}

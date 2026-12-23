@@ -208,11 +208,11 @@ if (!data?.keyId) {
                 data.currency ||
                 "INR",
 
-              name: "AbhyasVeda",
+              name: "RankPe",
 
               description:
                 data.description ||
-                "AbhyasVeda Premium Subscription",
+                "RankPe Premium Subscription",
 
               order_id:
                 data.orderId,
@@ -361,7 +361,7 @@ try {
           </h1>
 
           <p className="mt-2 text-slate-500 dark:text-slate-400">
-            Manage your AbhyasVeda premium access.
+            Manage your RankPe premium access.
           </p>
         </div>
 

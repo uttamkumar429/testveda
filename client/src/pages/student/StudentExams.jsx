@@ -182,7 +182,7 @@ function StudentExams() {
           key: data.keyId,
           amount: data.amount,
           currency: data.currency || "INR",
-          name: "AbhyasVeda",
+          name: "RankPe",
           description: exam.title,
           order_id: data.orderId,
           handler: async (paymentResponse) => {

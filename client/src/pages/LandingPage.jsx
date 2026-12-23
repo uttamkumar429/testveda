@@ -236,7 +236,7 @@ function LandingPage() {
                 <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
-                      Inside AbhyasVeda Portal
+                      Inside RankPe Portal
                     </p>
                     <h2 className="text-base font-extrabold tracking-tight text-white">
                       Your Complete Exam Workspace
@@ -292,7 +292,7 @@ function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
-              Why Students Choose AbhyasVeda
+              Why Students Choose RankPe
             </p>
             <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               Everything You Need in One Smart Exam Portal
@@ -415,7 +415,7 @@ function LandingPage() {
             </Link>
           </div>
           <p className="text-xs text-slate-400">
-            © {new Date().getFullYear()} AbhyasVeda. All rights reserved.
+            © {new Date().getFullYear()} RankPe. All rights reserved.
           </p>
         </div>
       </footer>

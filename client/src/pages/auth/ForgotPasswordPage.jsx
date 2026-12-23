@@ -301,7 +301,7 @@ function ForgotPasswordPage() {
           </div>
           <div>
             <p className="text-lg font-bold leading-tight text-slate-900">
-              AbhyasVeda
+              RankPe
             </p>
             <p className="text-xs text-slate-500">Account Recovery</p>
           </div>

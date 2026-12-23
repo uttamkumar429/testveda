@@ -35,7 +35,7 @@ function ImportQuestionsModal({ isOpen, onClose, onSuccess }) {
       const url = window.URL.createObjectURL(response.data);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "AbhyasVeda-questions-template.xlsx";
+      link.download = "RankPe-questions-template.xlsx";
       document.body.appendChild(link);
       link.click();
       link.remove();

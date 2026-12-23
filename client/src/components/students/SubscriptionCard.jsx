@@ -30,7 +30,7 @@ function SubscriptionCard({
 
           <div>
             <p className="text-sm font-medium text-blue-100">
-              AbhyasVeda Premium
+              RankPe Premium
             </p>
 
             <h2 className="text-2xl font-bold">

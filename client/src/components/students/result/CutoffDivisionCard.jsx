@@ -98,7 +98,7 @@ function CutoffDivisionCard({
 }) {
   const [selectedCategory, setSelectedCategory] = useState(() => {
     try {
-      const saved = localStorage.getItem("AbhyasVeda_cutoff_category");
+      const saved = localStorage.getItem("RankPe_cutoff_category");
       return CATEGORY_ORDER.includes(saved) ? saved : "OBC";
     } catch {
       return "OBC";
@@ -107,7 +107,7 @@ function CutoffDivisionCard({
 
   useEffect(() => {
     try {
-      localStorage.setItem("AbhyasVeda_cutoff_category", selectedCategory);
+      localStorage.setItem("RankPe_cutoff_category", selectedCategory);
     } catch {
       // ignore storage errors
     }

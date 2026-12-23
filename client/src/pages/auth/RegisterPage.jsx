@@ -130,7 +130,7 @@ function RegisterPage() {
             </h2>
 
             <p className="mb-8 text-slate-500">
-              Register to start using AbhyasVeda
+              Register to start using RankPe
             </p>
 
             {error && (

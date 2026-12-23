@@ -86,7 +86,7 @@ function AdminCurrentAffairs() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", "AbhyasVeda-current-affairs-template.xlsx");
+      link.setAttribute("download", "RankPe-current-affairs-template.xlsx");
       document.body.appendChild(link);
       link.click();
       link.remove();

@@ -356,7 +356,7 @@ useEffect(() => {
   }
 
   const storageKey =
-    `AbhyasVeda:question-time:${activeAttemptId}:${currentQuestionId}`;
+    `RankPe:question-time:${activeAttemptId}:${currentQuestionId}`;
 
   const storedTime = Number(
     window.localStorage.getItem(storageKey)
@@ -648,7 +648,7 @@ questionStoredTimeRef.current =
   totalQuestionTime;
 
 window.localStorage.setItem(
-  `AbhyasVeda:question-time:${activeAttemptId}:${currentQuestionId}`,
+  `RankPe:question-time:${activeAttemptId}:${currentQuestionId}`,
   String(totalQuestionTime)
 );
 
@@ -710,7 +710,7 @@ const saveCurrentQuestionTime =
     }
 
     const storageKey =
-      `AbhyasVeda:question-time:${activeAttemptId}:${questionId}`;
+      `RankPe:question-time:${activeAttemptId}:${questionId}`;
 
     const elapsed = Math.max(
       0,
@@ -926,7 +926,7 @@ const handleQuestionClick =
         // --------------------------------
 
         setIsSubmitModalOpen(false);
-        window.sessionStorage.removeItem(`AbhyasVeda:exam-warnings:${activeAttemptId}`);
+        window.sessionStorage.removeItem(`RankPe:exam-warnings:${activeAttemptId}`);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -998,7 +998,7 @@ const handleQuestionClick =
           )
         ).unwrap();
 
-        window.sessionStorage.removeItem(`AbhyasVeda:exam-warnings:${activeAttemptId}`);
+        window.sessionStorage.removeItem(`RankPe:exam-warnings:${activeAttemptId}`);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -1054,7 +1054,7 @@ const handleQuestionClick =
   useEffect(() => {
     if (!activeAttemptId) return;
     const saved = Number(
-      window.sessionStorage.getItem(`AbhyasVeda:exam-warnings:${activeAttemptId}`)
+      window.sessionStorage.getItem(`RankPe:exam-warnings:${activeAttemptId}`)
     );
     const validSaved =
       Number.isFinite(saved) && saved > 0
@@ -1140,7 +1140,7 @@ const handleQuestionClick =
 
       if (activeAttemptId) {
         window.sessionStorage.setItem(
-          `AbhyasVeda:exam-warnings:${activeAttemptId}`,
+          `RankPe:exam-warnings:${activeAttemptId}`,
           String(nextCount)
         );
       }

@@ -47,7 +47,7 @@ const FAQS = [
     category: "Exams & Anti-Cheat",
     question: "Exam ke dauran tab switch ya screen minimize karne par kya hota hai?",
     answer:
-      "Fair exam environment ke liye AbhyasVeda tab switching aur window blur detect karta hai. Aapko maximum 3 warnings milti hain — 3rd violation par exam automatically submit ho jata hai. Best experience ke liye exam Fullscreen mode mein bina tab badle attempt karein.",
+      "Fair exam environment ke liye RankPe tab switching aur window blur detect karta hai. Aapko maximum 3 warnings milti hain — 3rd violation par exam automatically submit ho jata hai. Best experience ke liye exam Fullscreen mode mein bina tab badle attempt karein.",
   },
   {
     id: "network-disconnect",
@@ -143,7 +143,7 @@ function HelpCentrePage() {
 
   const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
     supportEmail
-  )}&su=${encodeURIComponent("AbhyasVeda Support Query")}`;
+  )}&su=${encodeURIComponent("RankPe Support Query")}`;
 
   const handleCopyEmail = async () => {
     try {
@@ -230,7 +230,7 @@ function HelpCentrePage() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-xs">
               <LifeBuoy size={14} />
-              <span>AbhyasVeda Student Support</span>
+              <span>RankPe Student Support</span>
             </div>
             <h1 className="text-2xl font-bold sm:text-3xl">
               Help Centre & Support

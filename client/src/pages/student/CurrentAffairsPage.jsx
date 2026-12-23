@@ -23,7 +23,7 @@ const CATEGORIES = [
   { key: "Awards", hi: "पुरस्कार" },
 ];
 
-const LANG_STORAGE_KEY = "AbhyasVeda_ca_lang";
+const LANG_STORAGE_KEY = "RankPe_ca_lang";
 
 function CurrentAffairsPage() {
   const [items, setItems] = useState([]);

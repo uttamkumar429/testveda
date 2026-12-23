@@ -743,7 +743,7 @@ function StudentSettings() {
             icon={<Bell size={20} />}
             iconClassName="bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-400"
             title="Notification Preferences"
-            description="Choose which alerts you want to receive on AbhyasVeda."
+            description="Choose which alerts you want to receive on RankPe."
           />
 
           {notificationError && (

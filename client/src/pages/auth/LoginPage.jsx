@@ -144,7 +144,7 @@ function LoginPage() {
                   </h3>
                   <p className="mt-1 text-xs leading-5 text-slate-500">
                     No OTP or password required. Sign in or create your free
-                    AbhyasVeda account instantly with Gmail.
+                    RankPe account instantly with Gmail.
                   </p>
                 </div>
 

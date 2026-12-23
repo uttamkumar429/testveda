@@ -402,7 +402,7 @@ const sendOtp = useCallback(() => {
                 return;
               }
 
-              // Final AbhyasVeda authentication state.
+              // Final RankPe authentication state.
               dispatch(
                 loginSuccess({
                   user: response.user,
