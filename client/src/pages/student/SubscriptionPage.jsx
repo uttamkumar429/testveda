@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -67,13 +67,13 @@ const loadRazorpay = () =>
 
 const formatDate = (date) => {
   if (!date) {
-    return "â€”";
+    return "—";
   }
 
   const parsed = new Date(date);
 
   if (Number.isNaN(parsed.getTime())) {
-    return "â€”";
+    return "—";
   }
 
   return parsed.toLocaleDateString(

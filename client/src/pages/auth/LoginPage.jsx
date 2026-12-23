@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import {
   BookOpen,
   ChartColumn,
@@ -95,7 +95,7 @@ function LoginPage() {
             </div>
 
             <h2 className="mb-1 text-2xl font-bold text-slate-800 sm:text-3xl">
-              Login to continue ðŸ‘‹
+              Login to continue 👋
             </h2>
 
             <p className="mb-6 text-sm text-slate-500">
@@ -235,4 +235,3 @@ function LoginPage() {
 }
 
 export default LoginPage;
-

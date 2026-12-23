@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -520,4 +520,3 @@ function ForgotPasswordPage() {
 }
 
 export default ForgotPasswordPage;
-

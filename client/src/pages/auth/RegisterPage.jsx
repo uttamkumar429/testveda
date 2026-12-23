@@ -1,4 +1,4 @@
-﻿import BrandLogo from "../../components/common/BrandLogo";
+import BrandLogo from "../../components/common/BrandLogo";
 import GoogleSignInButton from "../../components/auth/GoogleSignInButton";
 import { useState } from "react";
 import {

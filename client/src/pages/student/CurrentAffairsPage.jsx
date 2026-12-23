@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   CalendarDays,
@@ -12,15 +12,15 @@ import {
 import studentHubService from "../../services/studentHubService";
 
 const CATEGORIES = [
-  { key: "All", hi: "à¤¸à¤­à¥€" },
-  { key: "National", hi: "à¤°à¤¾à¤·à¥à¤Ÿà¥à¤°à¥€à¤¯" },
-  { key: "Bihar", hi: "à¤¬à¤¿à¤¹à¤¾à¤°" },
-  { key: "International", hi: "à¤…à¤‚à¤¤à¤°à¥à¤°à¤¾à¤·à¥à¤Ÿà¥à¤°à¥€à¤¯" },
-  { key: "Economy", hi: "à¤…à¤°à¥à¤¥à¤µà¥à¤¯à¤µà¤¸à¥à¤¥à¤¾" },
-  { key: "Sports", hi: "à¤–à¥‡à¤²" },
-  { key: "Science & Tech", hi: "à¤µà¤¿à¤œà¥à¤žà¤¾à¤¨ à¤à¤µà¤‚ à¤¤à¤•à¤¨à¥€à¤•" },
-  { key: "Polity", hi: "à¤°à¤¾à¤œà¤µà¥à¤¯à¤µà¤¸à¥à¤¥à¤¾" },
-  { key: "Awards", hi: "à¤ªà¥à¤°à¤¸à¥à¤•à¤¾à¤°" },
+  { key: "All", hi: "सभी" },
+  { key: "National", hi: "राष्ट्रीय" },
+  { key: "Bihar", hi: "बिहार" },
+  { key: "International", hi: "अंतर्राष्ट्रीय" },
+  { key: "Economy", hi: "अर्थव्यवस्था" },
+  { key: "Sports", hi: "खेल" },
+  { key: "Science & Tech", hi: "विज्ञान एवं तकनीक" },
+  { key: "Polity", hi: "राजव्यवस्था" },
+  { key: "Awards", hi: "पुरस्कार" },
 ];
 
 const LANG_STORAGE_KEY = "AbhyasVeda_ca_lang";
@@ -82,17 +82,17 @@ function CurrentAffairsPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-2xl font-bold sm:text-3xl">
-              {isGlobalHi ? "à¤¦à¥ˆà¤¨à¤¿à¤• à¤•à¤°à¤‚à¤Ÿ à¤…à¤«à¥‡à¤¯à¤°à¥à¤¸" : "Daily Current Affairs"}
+              {isGlobalHi ? "दैनिक करंट अफेयर्स" : "Daily Current Affairs"}
             </h1>
             <p className="mt-1 text-sm text-blue-100">
               {isGlobalHi
-                ? "SSC, Railway, Bihar Police, Daroga à¤”à¤° BPSC à¤•à¥‡ à¤²à¤¿à¤ à¤°à¥‹à¤œà¤¼à¤¾à¤¨à¤¾ à¤®à¥à¤–à¥à¤¯ à¤¸à¤®à¤¾à¤šà¤¾à¤° à¤à¤µà¤‚ à¤¤à¥à¤µà¤°à¤¿à¤¤ à¤•à¥à¤µà¤¿à¤œà¤¼à¥¤"
+                ? "SSC, Railway, Bihar Police, Daroga और BPSC के लिए रोज़ाना मुख्य समाचार एवं त्वरित क्विज़।"
                 : "Exam-focused news digest with 1-tap quick quizzes for SSC, Railway, Bihar Police, Daroga & BPSC."}
             </p>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            {/* Global English | à¤¹à¤¿à¤‚à¤¦à¥€ Switcher */}
+            {/* Global English | हिंदी Switcher */}
             <div className="inline-flex self-start rounded-xl bg-white/15 p-1 ring-1 ring-white/25">
               <button
                 type="button"
@@ -115,7 +115,7 @@ function CurrentAffairsPage() {
                     : "text-white hover:bg-white/10"
                 }`}
               >
-                à¤¹à¤¿à¤‚à¤¦à¥€
+                हिंदी
               </button>
             </div>
 
@@ -128,7 +128,7 @@ function CurrentAffairsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={isGlobalHi ? "à¤Ÿà¥‰à¤ªà¤¿à¤• à¤–à¥‹à¤œà¥‡à¤‚..." : "Search topic..."}
+                placeholder={isGlobalHi ? "टॉपिक खोजें..." : "Search topic..."}
                 className="w-full rounded-xl bg-white/15 py-2 pl-9 pr-3 text-sm text-white placeholder-blue-100 ring-1 ring-white/25 focus:bg-white/20 focus:outline-none"
               />
             </div>
@@ -164,12 +164,12 @@ function CurrentAffairsPage() {
           <Newspaper size={36} className="mx-auto text-slate-400" />
           <h2 className="mt-3 text-lg font-semibold text-slate-700">
             {isGlobalHi
-              ? "à¤…à¤­à¥€ à¤•à¥‹à¤ˆ à¤•à¤°à¤‚à¤Ÿ à¤…à¤«à¥‡à¤¯à¤°à¥à¤¸ à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ"
+              ? "अभी कोई करंट अफेयर्स उपलब्ध नहीं है"
               : "No Current Affairs Posted Yet"}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             {isGlobalHi
-              ? "à¤à¤¡à¤®à¤¿à¤¨ à¤¦à¥à¤µà¤¾à¤°à¤¾ à¤ªà¥à¤°à¤•à¤¾à¤¶à¤¿à¤¤ à¤¦à¥ˆà¤¨à¤¿à¤• à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤¯à¤¹à¤¾à¤ à¤¦à¤¿à¤–à¤¾à¤ˆ à¤¦à¥‡à¤‚à¤—à¥‡à¥¤"
+              ? "एडमिन द्वारा प्रकाशित दैनिक अपडेट यहाँ दिखाई देंगे।"
               : "Daily updates published by your coaching admin will appear here."}
           </p>
         </div>
@@ -259,7 +259,7 @@ function CurrentAffairsPage() {
                               : "text-slate-600 hover:text-slate-900"
                           }`}
                         >
-                          à¤¹à¤¿à¤‚à¤¦à¥€
+                          हिंदी
                         </button>
                       </div>
                     ) : null}
@@ -288,7 +288,7 @@ function CurrentAffairsPage() {
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-blue-700">
                       <HelpCircle size={15} />
                       {showHi
-                        ? "à¤¤à¥à¤µà¤°à¤¿à¤¤ à¤…à¤­à¥à¤¯à¤¾à¤¸ à¤ªà¥à¤°à¤¶à¥à¤¨"
+                        ? "त्वरित अभ्यास प्रश्न"
                         : "Quick Practice Question"}
                     </div>
                     <p className="mt-2 text-sm font-semibold text-slate-900">
@@ -349,7 +349,7 @@ function CurrentAffairsPage() {
 
                     {selectedIdx !== undefined && displayQuizExplanation && (
                       <p className="mt-3 text-xs leading-5 text-slate-700">
-                        <strong>{showHi ? "à¤µà¥à¤¯à¤¾à¤–à¥à¤¯à¤¾:" : "Note:"}</strong>{" "}
+                        <strong>{showHi ? "व्याख्या:" : "Note:"}</strong>{" "}
                         {displayQuizExplanation}
                       </p>
                     )}
@@ -365,4 +365,3 @@ function CurrentAffairsPage() {
 }
 
 export default CurrentAffairsPage;
-

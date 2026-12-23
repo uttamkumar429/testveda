@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -209,7 +209,7 @@ function AdminCurrentAffairs() {
             Manage Current Affairs
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Publish daily bilingual news updates (English &amp; à¤¹à¤¿à¤‚à¤¦à¥€) manually or
+            Publish daily bilingual news updates (English &amp; हिंदी) manually or
             bulk import from Excel (.xlsx).
           </p>
         </div>
@@ -224,7 +224,7 @@ function AdminCurrentAffairs() {
               </h2>
               <p className="mt-1 text-xs text-slate-600 sm:text-sm">
                 Upload one Excel sheet with multiple categories, dates, bilingual
-                headlines/summaries, and quick quizzes â€” every row automatically maps
+                headlines/summaries, and quick quizzes — every row automatically maps
                 to its exact field.
               </p>
             </div>
@@ -249,7 +249,7 @@ function AdminCurrentAffairs() {
                 <p className="text-xs text-slate-500">
                   {excelFile
                     ? `${(excelFile.size / 1024).toFixed(1)} KB ready to import`
-                    : "Max 5 MB â€¢ Supports English + à¤¹à¤¿à¤‚à¤¦à¥€ columns & optional quiz"}
+                    : "Max 5 MB • Supports English + हिंदी columns & optional quiz"}
                 </p>
               </div>
               <input
@@ -315,7 +315,7 @@ function AdminCurrentAffairs() {
             </h2>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
               <Languages size={14} />
-              English + à¤¹à¤¿à¤‚à¤¦à¥€ Supported
+              English + हिंदी Supported
             </span>
           </div>
 
@@ -393,13 +393,13 @@ function AdminCurrentAffairs() {
             <div className="rounded-xl border border-orange-100 bg-orange-50/30 p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="rounded-md bg-orange-500 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-white">
-                  à¤¹à¤¿à¤‚à¤¦à¥€ (Hindi)
+                  हिंदी (Hindi)
                 </span>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  à¤¶à¥€à¤°à¥à¤·à¤• / Headline (à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚)
+                  शीर्षक / Headline (हिंदी में)
                 </label>
                 <input
                   type="text"
@@ -407,14 +407,14 @@ function AdminCurrentAffairs() {
                   onChange={(e) =>
                     setForm({ ...form, titleHindi: e.target.value })
                   }
-                  placeholder="à¤‰à¤¦à¤¾. RBI à¤¨à¥‡ à¤°à¥‡à¤ªà¥‹ à¤°à¥‡à¤Ÿ à¤•à¥‹ 6.5% à¤ªà¤° à¤…à¤ªà¤°à¤¿à¤µà¤°à¥à¤¤à¤¿à¤¤ à¤°à¤–à¤¾"
+                  placeholder="उदा. RBI ने रेपो रेट को 6.5% पर अपरिवर्तित रखा"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  à¤®à¥à¤–à¥à¤¯ à¤¬à¤¿à¤‚à¤¦à¥ / Summary (à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚)
+                  मुख्य बिंदु / Summary (हिंदी में)
                 </label>
                 <textarea
                   rows={4}
@@ -422,7 +422,7 @@ function AdminCurrentAffairs() {
                   onChange={(e) =>
                     setForm({ ...form, summaryHindi: e.target.value })
                   }
-                  placeholder="à¤ªà¤°à¥€à¤•à¥à¤·à¤¾ à¤•à¥‡ à¤²à¤¿à¤ à¤®à¤¹à¤¤à¥à¤µà¤ªà¥‚à¤°à¥à¤£ à¤®à¥à¤–à¥à¤¯ à¤¬à¤¿à¤‚à¤¦à¥ à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚ à¤²à¤¿à¤–à¥‡à¤‚..."
+                  placeholder="परीक्षा के लिए महत्वपूर्ण मुख्य बिंदु हिंदी में लिखें..."
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
                 />
               </div>
@@ -432,7 +432,7 @@ function AdminCurrentAffairs() {
           {/* Optional Bilingual Quick Quiz */}
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
-              Optional: 1-Question Quick Quiz (English &amp; à¤¹à¤¿à¤‚à¤¦à¥€)
+              Optional: 1-Question Quick Quiz (English &amp; हिंदी)
             </p>
 
             <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -475,14 +475,14 @@ function AdminCurrentAffairs() {
 
               {/* Hindi Quiz */}
               <div className="space-y-2.5">
-                <p className="text-xs font-bold text-orange-600">à¤¹à¤¿à¤‚à¤¦à¥€ à¤•à¥à¤µà¤¿à¤œà¤¼</p>
+                <p className="text-xs font-bold text-orange-600">हिंदी क्विज़</p>
                 <input
                   type="text"
                   value={form.quizQuestionHindi}
                   onChange={(e) =>
                     setForm({ ...form, quizQuestionHindi: e.target.value })
                   }
-                  placeholder="à¤•à¥à¤µà¤¿à¤œà¤¼ à¤ªà¥à¤°à¤¶à¥à¤¨ à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚ (à¤µà¥ˆà¤•à¤²à¥à¤ªà¤¿à¤•)"
+                  placeholder="क्विज़ प्रश्न हिंदी में (वैकल्पिक)"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
                 />
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -495,7 +495,7 @@ function AdminCurrentAffairs() {
                         onChange={(e) =>
                           setForm({ ...form, [field]: e.target.value })
                         }
-                        placeholder={`à¤µà¤¿à¤•à¤²à¥à¤ª ${String.fromCharCode(65 + idx)}`}
+                        placeholder={`विकल्प ${String.fromCharCode(65 + idx)}`}
                         className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                       />
                     )
@@ -507,7 +507,7 @@ function AdminCurrentAffairs() {
                   onChange={(e) =>
                     setForm({ ...form, quizExplanationHindi: e.target.value })
                   }
-                  placeholder="à¤¸à¤‚à¤•à¥à¤·à¤¿à¤ªà¥à¤¤ à¤µà¥à¤¯à¤¾à¤–à¥à¤¯à¤¾ à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚ (à¤µà¥ˆà¤•à¤²à¥à¤ªà¤¿à¤•)"
+                  placeholder="संक्षिप्त व्याख्या हिंदी में (वैकल्पिक)"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                 />
               </div>
@@ -572,7 +572,7 @@ function AdminCurrentAffairs() {
                       </span>
                       {item.titleHindi || item.summaryHindi ? (
                         <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700">
-                          à¤¹à¤¿à¤‚à¤¦à¥€
+                          हिंदी
                         </span>
                       ) : null}
                       <span className="text-slate-400">
@@ -612,4 +612,3 @@ function AdminCurrentAffairs() {
 }
 
 export default AdminCurrentAffairs;
-

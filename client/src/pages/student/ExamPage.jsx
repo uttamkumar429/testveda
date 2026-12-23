@@ -1,4 +1,4 @@
-﻿import {
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -232,7 +232,7 @@ const answeredQuestions =
     if (deltaQ <= -2) {
       return {
         label: `Behind (-${deltaMin}m)`,
-        sublabel: `Speed up â€¢ ${Math.round(idealSecondsPerQuestion)}s/Q`,
+        sublabel: `Speed up • ${Math.round(idealSecondsPerQuestion)}s/Q`,
         tooltip: `You are ${Math.abs(deltaQ)} questions behind ideal pace. Skip long questions and return later.`,
         badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
       };

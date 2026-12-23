@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
@@ -244,7 +244,7 @@ function MockTestsPage() {
             </div>
             <h1 className="text-2xl font-bold sm:text-3xl">Mock Tests</h1>
             <p className="max-w-xl text-sm text-blue-100 sm:text-base">
-              Practice exam-oriented Full Length and Half Length mock tests â€” choose Free mocks or unlock Paid Pro mocks instantly.
+              Practice exam-oriented Full Length and Half Length mock tests — choose Free mocks or unlock Paid Pro mocks instantly.
             </p>
           </div>
 
@@ -416,7 +416,7 @@ function MockTestsPage() {
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                        <Crown size={11} /> â‚¹{exam.price}
+                        <Crown size={11} /> ₹{exam.price}
                       </span>
                     )}
                   </div>
@@ -478,7 +478,7 @@ function MockTestsPage() {
                     >
                       <Lock size={15} />
                       <span>
-                        {isBusy ? "Processing..." : `Unlock Mock (â‚¹${exam.price})`}
+                        {isBusy ? "Processing..." : `Unlock Mock (₹${exam.price})`}
                       </span>
                     </button>
                   ) : (
@@ -502,4 +502,3 @@ function MockTestsPage() {
 }
 
 export default MockTestsPage;
-

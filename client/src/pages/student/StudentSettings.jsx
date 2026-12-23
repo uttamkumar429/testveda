@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -206,7 +206,7 @@ function StudentSettings() {
     setLanguage(value);
     toast.success(
       value === "hi"
-        ? "Default question medium set to à¤¹à¤¿à¤¨à¥à¤¦à¥€."
+        ? "Default question medium set to हिन्दी."
         : "Default question medium set to English."
     );
   };
@@ -587,9 +587,9 @@ function StudentSettings() {
                   onChange={(e) => handleThemeChange(e.target.value)}
                   className="w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:w-48"
                 >
-                  <option value="light">â˜€ï¸ Light Mode</option>
-                  <option value="dark">ðŸŒ™ Dark Mode</option>
-                  <option value="system">ðŸ’» System Default</option>
+                  <option value="light">☀️ Light Mode</option>
+                  <option value="dark">🌙 Dark Mode</option>
+                  <option value="system">💻 System Default</option>
                 </select>
               </div>
 
@@ -630,7 +630,7 @@ function StudentSettings() {
                         : "text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    à¤¹à¤¿à¤¨à¥à¤¦à¥€
+                    हिन्दी
                   </button>
                 </div>
               </div>
@@ -683,7 +683,7 @@ function StudentSettings() {
                   </p>
                   <p className={`mt-1 font-medium ${activeFontMeta.previewClass}`}>
                     {language === "hi"
-                      ? "Q1. à¤ªà¥à¤°à¤•à¤¾à¤¶ à¤•à¥‡ à¤ªà¤°à¤¾à¤µà¤°à¥à¤¤à¤¨ à¤•à¥‡ à¤•à¤¿à¤¤à¤¨à¥‡ à¤¨à¤¿à¤¯à¤® à¤¹à¥‹à¤¤à¥‡ à¤¹à¥ˆà¤‚? (A) 1  (B) 2  (C) 3  (D) 4"
+                      ? "Q1. प्रकाश के परावर्तन के कितने नियम होते हैं? (A) 1  (B) 2  (C) 3  (D) 4"
                       : "Q1. How many laws of reflection of light are there? (A) 1  (B) 2  (C) 3  (D) 4"}
                   </p>
                 </div>
@@ -1038,4 +1038,3 @@ function PasswordInput({
 }
 
 export default StudentSettings;
-

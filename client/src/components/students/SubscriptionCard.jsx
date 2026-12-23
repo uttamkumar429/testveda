@@ -1,4 +1,4 @@
-﻿import {
+import {
   Check,
   Crown,
   Loader2,
@@ -14,7 +14,7 @@ function SubscriptionCard({
     const numericAmount = Number(amount);
 
     const currencyLabel =
-    currency === "INR" ? "â‚¹" : currency;
+    currency === "INR" ? "₹" : currency;
 
   return (
     <div className="mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-blue-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">

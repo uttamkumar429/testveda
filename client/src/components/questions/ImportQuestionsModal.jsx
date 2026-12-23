@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -254,4 +254,3 @@ function ImportQuestionsModal({ isOpen, onClose, onSuccess }) {
 }
 
 export default ImportQuestionsModal;
-
