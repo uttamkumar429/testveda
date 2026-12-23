@@ -9,6 +9,7 @@ import StatisticsCards from "../../components/students/result/StatisticsCards";
 import ResultActions from "../../components/students/result/ResultActions";
 import LossRadarSection from "../../components/students/result/LossRadarSection";
 import CutoffDivisionCard from "../../components/students/result/CutoffDivisionCard";
+import TelegramJoinBanner from "../../components/common/TelegramJoinBanner";
 
 function ResultPage() {
   const dispatch = useDispatch();
@@ -153,6 +154,8 @@ const {
           onFullReview={() => navigate(`/student/result/${attemptId}/review`)}
           onOpenRevisionHub={() => navigate("/student/mistake-notebook")}
         />
+
+        <TelegramJoinBanner targetExam={targetExam} variant="result" />
 
         <ResultActions
         onBack={() => navigate("/student/dashboard")}

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import {
   LayoutDashboard,
   Award,
@@ -21,6 +21,7 @@ import {
 
 import { logout } from "../../redux/auth/authSlice";
 import BrandLogo from "../common/BrandLogo";
+import TelegramJoinBanner from "../common/TelegramJoinBanner";
 
 const STUDENT_MENUS = [
   {
@@ -93,6 +94,7 @@ const STUDENT_MENUS = [
 function StudentSidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const targetExam = useSelector((state) => state.auth?.user?.targetExam || "");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -170,8 +172,9 @@ function StudentSidebar({ isOpen = false, onClose }) {
           })}
         </nav>
 
-        {/* Logout */}
+        {/* Telegram + Logout */}
         <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+          <TelegramJoinBanner targetExam={targetExam} variant="sidebar" onLinkClick={onClose} />
           <button
             type="button"
             onClick={handleLogout}

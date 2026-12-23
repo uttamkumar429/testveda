@@ -25,6 +25,7 @@ import { selectAnnouncements } from "../../redux/studentAnnouncement/announcemen
 import UpcomingExams from "../../components/students/dashboard/UpcomingExams";
 import RecentResultTable from "../../components/students/dashboard/RecentResultTable";
 import PerformanceChart from "../../components/students/dashboard/PerformanceChart";
+import TelegramJoinBanner from "../../components/common/TelegramJoinBanner";
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -90,7 +91,6 @@ function StudentDashboard() {
   const [dismissNotice, setDismissNotice] = useState(false);
 
   const announcements = useSelector(selectAnnouncements) || [];
-  const profileState = useSelector((state) => state.studentProfile?.profile);
   const {
     loading,
     error,
@@ -109,16 +109,7 @@ function StudentDashboard() {
   }, [dispatch]);
 
   const preferredExam = student?.preferredExam || "";
-  const fullName = profileState?.fullName || student?.fullName || "Student";
-  const firstName = fullName.trim().split(" ")[0];
-  const avatarUrl = profileState?.profilePhoto || student?.profilePhoto || "";
-  const initials = fullName
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join("") || "S";
+  const firstName = (student?.fullName || "Student").trim().split(" ")[0];
   const todayLabel = new Date().toLocaleDateString("en-IN", {
     weekday: "short",
     day: "numeric",
@@ -195,27 +186,7 @@ function StudentDashboard() {
 
       {/* 2. Slim Personalized Welcome Bar */}
       <div className="flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 px-6 py-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-4">
-          <button
-            type="button"
-            onClick={() => navigate("/student/profile")}
-            title="Open Profile & Photo"
-            className="shrink-0 rounded-full ring-2 ring-white/40 transition hover:scale-105 hover:ring-white"
-          >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={fullName}
-                className="h-14 w-14 rounded-full object-cover"
-              />
-            ) : (
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20 text-lg font-extrabold text-white backdrop-blur-xs">
-                {initials}
-              </span>
-            )}
-          </button>
-
-          <div>
+        <div>
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
             {getGreeting()}, {firstName} 👋
           </h1>
@@ -253,7 +224,6 @@ function StudentDashboard() {
                 Set Your Target Exam →
               </button>
             )}
-          </div>
           </div>
         </div>
 
@@ -532,6 +502,9 @@ function StudentDashboard() {
 
       {/* 5. Upcoming Scheduled Exams (Auto-hidden when empty!) */}
       {upcoming.length > 0 && <UpcomingExams exams={upcoming} />}
+
+      {/* 5b. Official RankPe Telegram Community Banner */}
+      <TelegramJoinBanner targetExam={""} variant="dashboard" />
 
       {/* 6. Recent Results + Performance Trend */}
       <div className="grid gap-6 xl:grid-cols-2">
