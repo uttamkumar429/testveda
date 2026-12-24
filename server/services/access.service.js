@@ -7,11 +7,7 @@ const TestPurchase = require("../models/TestPurchase");
 const TestSeriesPurchase = require("../models/TestSeriesPurchase");
 const ApiError = require("../utils/ApiError");
 
-// Set FREE_TRIAL_DAYS=0 in production .env so free vs paid mock tests work cleanly.
-const TRIAL_DAYS = Math.max(
-  0,
-  Number(process.env.FREE_TRIAL_DAYS ?? 0)
-);
+const TRIAL_DAYS = Math.max(0, Number(process.env.FREE_TRIAL_DAYS ?? 0));
 
 const getTestSeriesModel = () => {
   if (mongoose.models.TestSeries) {
@@ -30,15 +26,63 @@ const addDays = (date, days) => {
   return result;
 };
 
+const isBoardExamText = (text = "") => {
+  const lower = String(text || "").toLowerCase();
+  return (
+    lower.includes("board") ||
+    lower.includes("class 10") ||
+    lower.includes("class 12") ||
+    lower.includes("class 9") ||
+    lower.includes("class 11") ||
+    lower.includes("10th") ||
+    lower.includes("12th") ||
+    lower.includes("matric") ||
+    lower.includes("inter") ||
+    lower.includes("bseb") ||
+    lower.includes("cbse") ||
+    lower.includes("icse")
+  );
+};
+
+const detectSnapshotCategory = async (snapshot) => {
+  const directText = `${snapshot?.targetExam || ""} ${snapshot?.title || ""}`;
+  if (isBoardExamText(directText)) {
+    return "BOARD";
+  }
+
+  const TestSeries = getTestSeriesModel();
+  if (TestSeries) {
+    const candidateIds = [snapshot._id];
+    if (snapshot.testId && mongoose.isValidObjectId(snapshot.testId)) {
+      candidateIds.push(snapshot.testId);
+    }
+
+    const linkedSeries = await TestSeries.findOne({
+      $or: [
+        { "tests.snapshotId": { $in: candidateIds } },
+        { tests: { $in: candidateIds } },
+      ],
+    })
+      .select("examCategory title")
+      .lean();
+
+    if (
+      linkedSeries &&
+      isBoardExamText(`${linkedSeries.examCategory || ""} ${linkedSeries.title || ""}`)
+    ) {
+      return "BOARD";
+    }
+  }
+
+  return "GOVT";
+};
+
 const getTrialStatus = async (studentId, now = new Date()) => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new ApiError(400, "Invalid student ID.");
   }
 
-  const user = await User.findById(studentId)
-    .select("createdAt")
-    .lean();
-
+  const user = await User.findById(studentId).select("createdAt").lean();
   if (!user) {
     throw new ApiError(404, "Student not found.");
   }
@@ -48,10 +92,7 @@ const getTrialStatus = async (studentId, now = new Date()) => {
   const active = TRIAL_DAYS > 0 && now < trialEndDate;
 
   const remainingDays = active
-    ? Math.max(
-        0,
-        Math.ceil((trialEndDate.getTime() - now.getTime()) / 86400000)
-      )
+    ? Math.max(0, Math.ceil((trialEndDate.getTime() - now.getTime()) / 86400000))
     : 0;
 
   return {
@@ -63,13 +104,51 @@ const getTrialStatus = async (studentId, now = new Date()) => {
   };
 };
 
-// Active RankPe One-Time Pass (stored in Subscription collection)
-const getActiveSubscription = async (studentId, now = new Date()) => {
+// Get active RankPe Pass (optionally scoped to BOARD or GOVT; legacy ALL unlocks both)
+const getActiveSubscription = async (
+  studentId,
+  now = new Date(),
+  requiredCategory = null
+) => {
   if (!mongoose.isValidObjectId(studentId)) {
     return null;
   }
 
-  const active = await Subscription.findOne({
+  const query = {
+    student: studentId,
+    status: "ACTIVE",
+    startDate: { $lte: now },
+    endDate: { $gte: now },
+  };
+
+  if (requiredCategory === "BOARD" || requiredCategory === "GOVT") {
+    query.$or = [
+      { category: requiredCategory },
+      { category: "ALL" },
+      { category: { $exists: false } },
+    ];
+  }
+
+  const active = await Subscription.findOne(query)
+    .sort({ endDate: -1 })
+    .lean();
+
+  if (!active && !requiredCategory) {
+    await Subscription.updateMany(
+      { student: studentId, status: "ACTIVE", endDate: { $lt: now } },
+      { $set: { status: "EXPIRED" } }
+    );
+  }
+
+  return active;
+};
+
+const getActivePassesByCategory = async (studentId, now = new Date()) => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    return { BOARD: null, GOVT: null };
+  }
+
+  const activeList = await Subscription.find({
     student: studentId,
     status: "ACTIVE",
     startDate: { $lte: now },
@@ -78,21 +157,33 @@ const getActiveSubscription = async (studentId, now = new Date()) => {
     .sort({ endDate: -1 })
     .lean();
 
-  if (!active) {
-    await Subscription.updateMany(
-      {
-        student: studentId,
-        status: "ACTIVE",
-        endDate: { $lt: now },
-      },
-      { $set: { status: "EXPIRED" } }
-    );
-  }
+  const formatPass = (sub) =>
+    sub
+      ? {
+          id: sub._id,
+          category: sub.category || "ALL",
+          plan: sub.plan,
+          amount: sub.amount,
+          currency: sub.currency,
+          startDate: sub.startDate,
+          endDate: sub.endDate,
+          status: sub.status,
+        }
+      : null;
 
-  return active;
+  const boardPass = activeList.find(
+    (s) => !s.category || s.category === "ALL" || s.category === "BOARD"
+  );
+  const govtPass = activeList.find(
+    (s) => !s.category || s.category === "ALL" || s.category === "GOVT"
+  );
+
+  return {
+    BOARD: formatPass(boardPass),
+    GOVT: formatPass(govtPass),
+  };
 };
 
-// Check individual mock test purchase
 const hasIndividualPurchase = async (studentId, snapshotId) => {
   if (
     !mongoose.isValidObjectId(studentId) ||
@@ -112,7 +203,6 @@ const hasIndividualPurchase = async (studentId, snapshotId) => {
   return Boolean(purchase);
 };
 
-// Check direct Test Series bundle purchase
 const hasSeriesPurchase = async (
   studentId,
   testSeriesId,
@@ -137,7 +227,6 @@ const hasSeriesPurchase = async (
   return Boolean(purchase);
 };
 
-// List all active purchased Test Series IDs for a student
 const getPurchasedSeriesIds = async (studentId, now = new Date()) => {
   if (!mongoose.isValidObjectId(studentId)) {
     return [];
@@ -154,21 +243,16 @@ const getPurchasedSeriesIds = async (studentId, now = new Date()) => {
   return purchases.map((p) => String(p.testSeries));
 };
 
-// Check if a test snapshot is unlocked via ANY purchased Test Series containing it
 const hasSeriesAccessForSnapshot = async (
   studentId,
   snapshot,
   now = new Date()
 ) => {
   const TestSeries = getTestSeriesModel();
-  if (!TestSeries) {
-    return false;
-  }
+  if (!TestSeries) return false;
 
   const purchasedSeriesIds = await getPurchasedSeriesIds(studentId, now);
-  if (!purchasedSeriesIds.length) {
-    return false;
-  }
+  if (!purchasedSeriesIds.length) return false;
 
   const candidateIds = [snapshot._id];
   if (snapshot.test && mongoose.isValidObjectId(snapshot.test)) {
@@ -195,38 +279,35 @@ const hasSeriesAccessForSnapshot = async (
   return Boolean(matchingSeries);
 };
 
-// 5-Step Access Waterfall: FREE -> TRIAL -> RANKPE_PASS -> SERIES_PURCHASE -> INDIVIDUAL_PURCHASE
-const hasPremiumAccess = async (
-  studentId,
-  snapshotId,
-  now = new Date()
-) => {
+const hasPremiumAccess = async (studentId, snapshotId, now = new Date()) => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new ApiError(400, "Invalid student ID.");
   }
-
   if (!mongoose.isValidObjectId(snapshotId)) {
     throw new ApiError(400, "Invalid exam ID.");
   }
 
   const snapshot = await TestSnapshot.findById(snapshotId)
-    .select("_id isPaid price test testId")
+    .select("_id title targetExam isPaid price test testId")
     .lean();
 
   if (!snapshot) {
     throw new ApiError(404, "Test not found.");
   }
 
+  const requiredCategory = await detectSnapshotCategory(snapshot);
+
   // 1. Free Test
   if (!snapshot.isPaid) {
     const [trial, subscription] = await Promise.all([
       getTrialStatus(studentId, now),
-      getActiveSubscription(studentId, now),
+      getActiveSubscription(studentId, now, requiredCategory),
     ]);
 
     return {
       allowed: true,
       reason: "FREE",
+      requiredCategory,
       trial,
       subscription,
       seriesPurchase: false,
@@ -240,6 +321,7 @@ const hasPremiumAccess = async (
     return {
       allowed: true,
       reason: "TRIAL",
+      requiredCategory,
       trial,
       subscription: null,
       seriesPurchase: false,
@@ -247,12 +329,17 @@ const hasPremiumAccess = async (
     };
   }
 
-  // 3. Active RankPe One-Time Pass (All-Access)
-  const subscription = await getActiveSubscription(studentId, now);
+  // 3. Matching Category RankPe Pass (BOARD pass for Board tests, GOVT pass for Govt tests)
+  const subscription = await getActiveSubscription(
+    studentId,
+    now,
+    requiredCategory
+  );
   if (subscription) {
     return {
       allowed: true,
       reason: "RANKPE_PASS",
+      requiredCategory,
       trial,
       subscription,
       seriesPurchase: false,
@@ -270,6 +357,7 @@ const hasPremiumAccess = async (
     return {
       allowed: true,
       reason: "SERIES_PURCHASE",
+      requiredCategory,
       trial,
       subscription: null,
       seriesPurchase: true,
@@ -286,6 +374,7 @@ const hasPremiumAccess = async (
     return {
       allowed: true,
       reason: "INDIVIDUAL_PURCHASE",
+      requiredCategory,
       trial,
       subscription: null,
       seriesPurchase: false,
@@ -293,10 +382,11 @@ const hasPremiumAccess = async (
     };
   }
 
-  // 6. Locked — prompt One-Time unlock (Individual / Series / RankPe Pass)
+  // 6. Locked
   return {
     allowed: false,
     reason: "PAYMENT_REQUIRED",
+    requiredCategory,
     individualPrice: Number(snapshot.price || 0),
     trial,
     subscription: null,
@@ -306,17 +396,20 @@ const hasPremiumAccess = async (
 };
 
 const getStudentAccessStatus = async (studentId, now = new Date()) => {
-  const [trial, subscription, purchasedSeriesIds] = await Promise.all([
-    getTrialStatus(studentId, now),
-    getActiveSubscription(studentId, now),
-    getPurchasedSeriesIds(studentId, now),
-  ]);
+  const [trial, subscription, activePasses, purchasedSeriesIds] =
+    await Promise.all([
+      getTrialStatus(studentId, now),
+      getActiveSubscription(studentId, now),
+      getActivePassesByCategory(studentId, now),
+      getPurchasedSeriesIds(studentId, now),
+    ]);
 
   return {
     trial,
     subscription: subscription
       ? {
           id: subscription._id,
+          category: subscription.category || "ALL",
           plan: subscription.plan,
           amount: subscription.amount,
           currency: subscription.currency,
@@ -325,6 +418,7 @@ const getStudentAccessStatus = async (studentId, now = new Date()) => {
           status: subscription.status,
         }
       : null,
+    activePasses,
     purchasedSeriesIds,
     premiumAccess: trial.active || Boolean(subscription),
     accessType: trial.active
@@ -339,8 +433,11 @@ const getStudentAccessStatus = async (studentId, now = new Date()) => {
 
 module.exports = {
   TRIAL_DAYS,
+  isBoardExamText,
+  detectSnapshotCategory,
   getTrialStatus,
   getActiveSubscription,
+  getActivePassesByCategory,
   hasIndividualPurchase,
   hasSeriesPurchase,
   getPurchasedSeriesIds,

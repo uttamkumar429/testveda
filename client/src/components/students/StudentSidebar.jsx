@@ -75,7 +75,7 @@ const STUDENT_MENUS = [
     path: "/student/leaderboard",
   },
   {
-    name: "Subscription",
+    name: "RankPe Pass",
     icon: CreditCard,
     path: "/student/subscription",
   },

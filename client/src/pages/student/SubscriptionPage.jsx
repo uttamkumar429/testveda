@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -7,11 +8,30 @@ import {
   ShieldCheck,
   Sparkles,
   Award,
+  GraduationCap,
+  Landmark,
 } from "lucide-react";
 
 import paymentService from "../../services/paymentService";
 
 const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+
+const isBoardTarget = (examName = "") => {
+  const lower = String(examName || "").toLowerCase();
+  return (
+    lower.includes("board") ||
+    lower.includes("class 10") ||
+    lower.includes("class 12") ||
+    lower.includes("class 9") ||
+    lower.includes("class 11") ||
+    lower.includes("10th") ||
+    lower.includes("12th") ||
+    lower.includes("matric") ||
+    lower.includes("bseb") ||
+    lower.includes("cbse") ||
+    lower.includes("icse")
+  );
+};
 
 const loadRazorpay = () =>
   new Promise((resolve, reject) => {
@@ -56,31 +76,89 @@ const formatDate = (date) => {
   });
 };
 
-const DEFAULT_PLANS = [
-  {
-    code: "PASS_6M",
-    name: "RankPe Pass (6 Months)",
-    price: 199,
-    days: 180,
-    currency: "INR",
-    badge: "Popular",
+const DEFAULT_PLANS_BY_CATEGORY = {
+  BOARD: [
+    {
+      code: "BOARD_6M",
+      category: "BOARD",
+      name: "Board Exam Pass (6 Months)",
+      price: 99,
+      days: 180,
+      currency: "INR",
+      badge: "Board Special",
+    },
+    {
+      code: "BOARD_1Y",
+      category: "BOARD",
+      name: "Board Exam Pass (1 Year)",
+      price: 149,
+      days: 365,
+      currency: "INR",
+      badge: "Best Value",
+    },
+  ],
+  GOVT: [
+    {
+      code: "GOVT_6M",
+      category: "GOVT",
+      name: "Govt Exam Pass (6 Months)",
+      price: 199,
+      days: 180,
+      currency: "INR",
+      badge: "Popular",
+    },
+    {
+      code: "GOVT_1Y",
+      category: "GOVT",
+      name: "Govt Exam Pass (1 Year)",
+      price: 299,
+      days: 365,
+      currency: "INR",
+      badge: "Best Value",
+    },
+  ],
+};
+
+const CATEGORY_META = {
+  BOARD: {
+    label: "Board Exam Pass",
+    subtitle: "Bihar Board Class 10th & 12th",
+    features: [
+      "All Class 10th & 12th Subject-wise Ranker Test Series",
+      "Daily 3-Subject Mix Tests & Full-Length Board Mocks",
+      "All Premium VVI Subjective Notes, Model Papers & PDFs",
+      "100% One-Time UPI payment (No monthly auto-debit)",
+    ],
   },
-  {
-    code: "PASS_1Y",
-    name: "RankPe Pass (1 Year)",
-    price: 299,
-    days: 365,
-    currency: "INR",
-    badge: "Best Value",
+  GOVT: {
+    label: "Govt Exam Pass",
+    subtitle: "SSC, Railway, Bihar Police, Daroga & BPSC",
+    features: [
+      "All Sarkari Exam Test Series (SSC, Railway, Police, BPSC)",
+      "Unlimited Full-Length CBT Mocks & Sectional Tests",
+      "Bilingual Solutions, Ranker's Notes & All-India Rank",
+      "100% One-Time UPI payment (No monthly auto-debit)",
+    ],
   },
-];
+};
 
 function SubscriptionPage() {
   const navigate = useNavigate();
+  const targetExam = useSelector((state) => state.auth?.user?.targetExam || "");
+
+  const [activeTab, setActiveTab] = useState(() =>
+    isBoardTarget(targetExam) ? "BOARD" : "GOVT"
+  );
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedPlan, setSelectedPlan] = useState("PASS_6M");
+  const [selectedPlan, setSelectedPlan] = useState("");
   const [paymentLoading, setPaymentLoading] = useState(false);
+
+  useEffect(() => {
+    if (targetExam) {
+      setActiveTab(isBoardTarget(targetExam) ? "BOARD" : "GOVT");
+    }
+  }, [targetExam]);
 
   const fetchStatus = async () => {
     const response = await paymentService.getPassStatus();
@@ -114,10 +192,12 @@ function SubscriptionPage() {
     };
   }, []);
 
-  const plans =
-    Array.isArray(status?.plans) && status.plans.length > 0
-      ? status.plans
-      : DEFAULT_PLANS;
+  const plansByCategory =
+    status?.plansByCategory || DEFAULT_PLANS_BY_CATEGORY;
+  const currentPlans =
+    plansByCategory[activeTab] || DEFAULT_PLANS_BY_CATEGORY[activeTab];
+  const currentMeta = CATEGORY_META[activeTab];
+  const activeCategoryPass = status?.activePasses?.[activeTab] || null;
 
   const handleBuyPass = async (planCode) => {
     if (paymentLoading) return;
@@ -214,8 +294,6 @@ function SubscriptionPage() {
     );
   }
 
-  const isPassActive = Boolean(status?.active && status?.subscription);
-
   return (
     <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
       <button
@@ -232,25 +310,55 @@ function SubscriptionPage() {
           <Sparkles className="w-3.5 h-3.5" />
           One-Time Payment • No Monthly Auto-Debit
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold">RankPe Exam Pass</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold">
+          RankPe {currentMeta.label}
+        </h1>
         <p className="text-blue-100 mt-2 text-sm sm:text-base max-w-2xl">
-          App, Chapter-wise Tests, PYQs, Daily Current Affairs aur Study
-          Materials hamesha FREE hain. RankPe Pass sirf saari Paid Test Series
-          aur Full-Length Mock Tests ko ek baar me unlock karta hai.
+          App, Chapter-wise Tests, PYQs, Daily Current Affairs aur Free Study
+          Materials hamesha FREE hain. Sirf apne exam category ka pass lein —
+          koi extra fees nahi.
         </p>
+
+        {/* Category Switcher */}
+        <div className="mt-5 inline-flex rounded-xl bg-white/15 p-1 gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("BOARD")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              activeTab === "BOARD"
+                ? "bg-white text-blue-700 shadow-sm"
+                : "text-white hover:bg-white/10"
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            Board Exam (10th/12th)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("GOVT")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              activeTab === "GOVT"
+                ? "bg-white text-blue-700 shadow-sm"
+                : "text-white hover:bg-white/10"
+            }`}
+          >
+            <Landmark className="w-4 h-4" />
+            Govt Exams (SSC/Railway/Police)
+          </button>
+        </div>
       </div>
 
-      {isPassActive ? (
+      {activeCategoryPass ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="w-6 h-6 text-emerald-600 mt-0.5 shrink-0" />
             <div>
               <h2 className="text-lg font-bold text-emerald-900">
-                RankPe Pass Active ({status.subscription.plan})
+                {currentMeta.label} Active ({activeCategoryPass.plan})
               </h2>
               <p className="text-sm text-emerald-800 mt-1">
-                Valid from {formatDate(status.subscription.startDate)} to{" "}
-                <strong>{formatDate(status.subscription.endDate)}</strong>
+                Valid from {formatDate(activeCategoryPass.startDate)} to{" "}
+                <strong>{formatDate(activeCategoryPass.endDate)}</strong>
               </p>
             </div>
           </div>
@@ -264,13 +372,15 @@ function SubscriptionPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {plans.map((plan) => {
+          {currentPlans.map((plan) => {
+            const isBestValue = plan.code.endsWith("_1Y");
             const isSelected = selectedPlan === plan.code;
+
             return (
               <div
                 key={plan.code}
                 className={`rounded-2xl border p-6 bg-white flex flex-col justify-between transition ${
-                  plan.code === "PASS_1Y"
+                  isBestValue
                     ? "border-blue-500 ring-1 ring-blue-500 shadow-md"
                     : "border-slate-200 shadow-sm"
                 }`}
@@ -288,6 +398,10 @@ function SubscriptionPage() {
                     )}
                   </div>
 
+                  <p className="text-xs font-medium text-slate-500">
+                    {currentMeta.subtitle}
+                  </p>
+
                   <div className="flex items-baseline gap-1 my-3">
                     <span className="text-3xl font-extrabold text-slate-900">
                       ₹{plan.price}
@@ -298,22 +412,16 @@ function SubscriptionPage() {
                   </div>
 
                   <ul className="space-y-2 text-sm text-slate-700 mt-4">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      All Bihar Board & Sarkari Exam Test Series unlocked
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      Unlimited access to all new Paid Mock Tests
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      Bilingual Solutions, Ranker&apos;s Notes & All-India Rank
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
-                      100% One-Time UPI payment (No monthly auto-debit)
-                    </li>
+                    {currentMeta.features.map((feat, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        {idx === currentMeta.features.length - 1 ? (
+                          <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        )}
+                        <span>{feat}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
@@ -322,7 +430,7 @@ function SubscriptionPage() {
                   disabled={paymentLoading}
                   onClick={() => handleBuyPass(plan.code)}
                   className={`mt-6 w-full py-3 rounded-xl font-semibold text-sm transition ${
-                    plan.code === "PASS_1Y"
+                    isBestValue
                       ? "bg-blue-600 text-white hover:bg-blue-700"
                       : "bg-slate-900 text-white hover:bg-slate-800"
                   } disabled:opacity-60`}

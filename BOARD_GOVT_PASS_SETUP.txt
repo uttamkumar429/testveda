@@ -1,0 +1,18 @@
+RankPe Board Pass + Govt Exam Pass Setup
+========================================
+1. Optional Render Environment Variables (defaults already work automatically):
+   BOARD_6M_PRICE=99
+   BOARD_6M_DAYS=180
+   BOARD_1Y_PRICE=149
+   BOARD_1Y_DAYS=365
+   GOVT_6M_PRICE=199
+   GOVT_6M_DAYS=180
+   GOVT_1Y_PRICE=299
+   GOVT_1Y_DAYS=365
+
+2. To add Price + Unlock button directly inside your Admin & Student Test Series pages:
+   - In your Student Test Series card/detail page, import:
+       import UnlockSeriesButton from "../../components/students/UnlockSeriesButton";
+     and render:
+       <UnlockSeriesButton series={series} isUnlocked={isUnlocked} onUnlocked={fetchData} />
+   - Or paste your Admin ManageTestSeries.jsx & Student TestSeries.jsx in chat and I will wire the exact form fields (isPaid, price, validityDays) and Unlock button for you.

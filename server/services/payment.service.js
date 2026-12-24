@@ -161,26 +161,46 @@ const razorpayRequest = async (method, path, body) => {
   }
 };
 
-// One-Time RankPe Pass plans (No monthly auto-debit)
+// Category-Scoped One-Time RankPe Pass plans (No monthly auto-debit)
 const getPassPlans = () => {
   const currency = String(
     process.env.PASS_CURRENCY || process.env.SUBSCRIPTION_CURRENCY || "INR"
   ).toUpperCase();
 
   return {
-    PASS_6M: {
-      code: "PASS_6M",
-      name: "RankPe Pass (6 Months)",
-      price: Number(process.env.PASS_6M_PRICE || 199),
-      days: Math.floor(Number(process.env.PASS_6M_DAYS || 180)),
+    BOARD_6M: {
+      code: "BOARD_6M",
+      category: "BOARD",
+      name: "Board Exam Pass (6 Months)",
+      price: Number(process.env.BOARD_6M_PRICE || 99),
+      days: Math.floor(Number(process.env.BOARD_6M_DAYS || 180)),
+      currency,
+      badge: "Board Special",
+    },
+    BOARD_1Y: {
+      code: "BOARD_1Y",
+      category: "BOARD",
+      name: "Board Exam Pass (1 Year)",
+      price: Number(process.env.BOARD_1Y_PRICE || 149),
+      days: Math.floor(Number(process.env.BOARD_1Y_DAYS || 365)),
+      currency,
+      badge: "Best Value",
+    },
+    GOVT_6M: {
+      code: "GOVT_6M",
+      category: "GOVT",
+      name: "Govt Exam Pass (6 Months)",
+      price: Number(process.env.GOVT_6M_PRICE || process.env.PASS_6M_PRICE || 199),
+      days: Math.floor(Number(process.env.GOVT_6M_DAYS || process.env.PASS_6M_DAYS || 180)),
       currency,
       badge: "Popular",
     },
-    PASS_1Y: {
-      code: "PASS_1Y",
-      name: "RankPe Pass (1 Year)",
-      price: Number(process.env.PASS_1Y_PRICE || 299),
-      days: Math.floor(Number(process.env.PASS_1Y_DAYS || 365)),
+    GOVT_1Y: {
+      code: "GOVT_1Y",
+      category: "GOVT",
+      name: "Govt Exam Pass (1 Year)",
+      price: Number(process.env.GOVT_1Y_PRICE || process.env.PASS_1Y_PRICE || 299),
+      days: Math.floor(Number(process.env.GOVT_1Y_DAYS || process.env.PASS_1Y_DAYS || 365)),
       currency,
       badge: "Best Value",
     },
@@ -189,8 +209,10 @@ const getPassPlans = () => {
 
 const resolvePassPlan = (requestedPlan) => {
   const plans = getPassPlans();
-  const normalized = String(requestedPlan || "PASS_6M").toUpperCase();
-  const selected = plans[normalized] || plans.PASS_6M;
+  const normalized = String(requestedPlan || "BOARD_6M").toUpperCase();
+  if (normalized === "PASS_6M") return plans.GOVT_6M;
+  if (normalized === "PASS_1Y") return plans.GOVT_1Y;
+  const selected = plans[normalized] || plans.BOARD_6M;
 
   if (
     !Number.isFinite(selected.price) ||
@@ -1001,7 +1023,7 @@ const activateSubscription = async (
   return updated;
 };
 
-const createSubscriptionOrder = async (studentId, requestedPlan = "PASS_6M") => {
+const createSubscriptionOrder = async (studentId, requestedPlan = "BOARD_6M") => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new ApiError(400, "Invalid student ID.");
   }
@@ -1016,12 +1038,20 @@ const createSubscriptionOrder = async (studentId, requestedPlan = "PASS_6M") => 
     status: "ACTIVE",
     startDate: { $lte: new Date() },
     endDate: { $gte: new Date() },
+    $or: [
+      { category: planConfig.category },
+      { category: "ALL" },
+      { category: { $exists: false } },
+    ],
   })
-    .select("_id endDate plan")
+    .select("_id endDate plan category")
     .lean();
 
   if (activePass) {
-    throw new ApiError(409, "You already have an active RankPe Pass.");
+    throw new ApiError(
+      409,
+      `You already have an active ${planConfig.category === "BOARD" ? "Board Exam" : "Govt Exam"} Pass.`
+    );
   }
 
   let subscription = await Subscription.findOne({
@@ -1038,6 +1068,7 @@ const createSubscriptionOrder = async (studentId, requestedPlan = "PASS_6M") => 
     if (!subscription) {
       subscription = await Subscription.create({
         student: studentId,
+        category: planConfig.category,
         plan: planConfig.code,
         amount: planConfig.price,
         currency: planConfig.currency,
@@ -1120,6 +1151,7 @@ const createSubscriptionOrder = async (studentId, requestedPlan = "PASS_6M") => 
     try {
       subscription = await Subscription.create({
         student: studentId,
+        category: planConfig.category,
         plan: planConfig.code,
         amount: planConfig.price,
         currency: planConfig.currency,
@@ -1133,6 +1165,7 @@ const createSubscriptionOrder = async (studentId, requestedPlan = "PASS_6M") => 
 
       subscription = await Subscription.findOne({
         student: studentId,
+        category: planConfig.category,
         plan: planConfig.code,
         status: "PENDING",
       }).sort({ createdAt: -1 });
@@ -1360,15 +1393,21 @@ const getSubscriptionStatus = async (studentId) => {
     accessType: access.accessType,
     trial: access.trial,
     subscription: access.subscription,
+    activePasses: access.activePasses,
     purchasedSeriesIds: access.purchasedSeriesIds,
     plan: {
-      name: plans.PASS_6M.name,
-      code: plans.PASS_6M.code,
-      amount: plans.PASS_6M.price,
-      currency: plans.PASS_6M.currency,
-      durationDays: plans.PASS_6M.days,
+      name: plans.BOARD_6M.name,
+      code: plans.BOARD_6M.code,
+      category: "BOARD",
+      amount: plans.BOARD_6M.price,
+      currency: plans.BOARD_6M.currency,
+      durationDays: plans.BOARD_6M.days,
     },
     plans: Object.values(plans),
+    plansByCategory: {
+      BOARD: [plans.BOARD_6M, plans.BOARD_1Y],
+      GOVT: [plans.GOVT_6M, plans.GOVT_1Y],
+    },
   };
 };
 

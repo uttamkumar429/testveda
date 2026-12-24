@@ -9,11 +9,27 @@ const subscriptionSchema = new mongoose.Schema(
       index: true,
     },
 
-    // One-time RankPe Pass tiers (MONTHLY retained only for legacy records)
+    // Category-scoped RankPe Pass: BOARD (10th/12th), GOVT (SSC/Railway/Police/BPSC), or legacy ALL
+    category: {
+      type: String,
+      enum: ["BOARD", "GOVT", "ALL"],
+      default: "ALL",
+      required: true,
+      index: true,
+    },
+
     plan: {
       type: String,
-      enum: ["PASS_6M", "PASS_1Y", "MONTHLY"],
-      default: "PASS_6M",
+      enum: [
+        "BOARD_6M",
+        "BOARD_1Y",
+        "GOVT_6M",
+        "GOVT_1Y",
+        "PASS_6M",
+        "PASS_1Y",
+        "MONTHLY",
+      ],
+      default: "BOARD_6M",
       required: true,
       index: true,
     },
@@ -34,13 +50,7 @@ const subscriptionSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: [
-        "PENDING",
-        "ACTIVE",
-        "EXPIRED",
-        "CANCELLED",
-        "FAILED",
-      ],
+      enum: ["PENDING", "ACTIVE", "EXPIRED", "CANCELLED", "FAILED"],
       default: "PENDING",
       required: true,
       index: true,
@@ -103,24 +113,10 @@ const subscriptionSchema = new mongoose.Schema(
       default: null,
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-subscriptionSchema.index({
-  student: 1,
-  status: 1,
-  endDate: -1,
-});
+subscriptionSchema.index({ student: 1, category: 1, status: 1, endDate: -1 });
+subscriptionSchema.index({ student: 1, status: 1, createdAt: -1 });
 
-subscriptionSchema.index({
-  student: 1,
-  status: 1,
-  createdAt: -1,
-});
-
-module.exports = mongoose.model(
-  "Subscription",
-  subscriptionSchema
-);
+module.exports = mongoose.model("Subscription", subscriptionSchema);
