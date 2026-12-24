@@ -4,14 +4,14 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   CheckCircle2,
-  Clock3,
+  ShieldCheck,
+  Sparkles,
+  Award,
 } from "lucide-react";
 
-import SubscriptionCard from "../../components/students/SubscriptionCard";
 import paymentService from "../../services/paymentService";
 
-const RAZORPAY_SCRIPT_URL =
-  "https://checkout.razorpay.com/v1/checkout.js";
+const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
 
 const loadRazorpay = () =>
   new Promise((resolve, reject) => {
@@ -20,482 +20,322 @@ const loadRazorpay = () =>
       return;
     }
 
-    const existingScript =
-      document.querySelector(
-        `script[src="${RAZORPAY_SCRIPT_URL}"]`
-      );
+    const existingScript = document.querySelector(
+      `script[src="${RAZORPAY_SCRIPT_URL}"]`
+    );
 
     if (existingScript) {
-      existingScript.addEventListener(
-        "load",
-        () => resolve(true),
-        { once: true }
-      );
-
+      existingScript.addEventListener("load", () => resolve(true), {
+        once: true,
+      });
       existingScript.addEventListener(
         "error",
-        () =>
-          reject(
-            new Error(
-              "Unable to load payment checkout."
-            )
-          ),
+        () => reject(new Error("Unable to load payment checkout.")),
         { once: true }
       );
-
       return;
     }
 
-    const script =
-      document.createElement("script");
-
+    const script = document.createElement("script");
     script.src = RAZORPAY_SCRIPT_URL;
     script.async = true;
-
     script.onload = () => resolve(true);
-
-    script.onerror = () => {
-      reject(
-        new Error(
-          "Unable to load payment checkout."
-        )
-      );
-    };
-
+    script.onerror = () =>
+      reject(new Error("Unable to load payment checkout."));
     document.body.appendChild(script);
   });
 
 const formatDate = (date) => {
-  if (!date) {
-    return "—";
-  }
-
+  if (!date) return "—";
   const parsed = new Date(date);
-
-  if (Number.isNaN(parsed.getTime())) {
-    return "—";
-  }
-
-  return parsed.toLocaleDateString(
-    "en-IN",
-    {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }
-  );
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 };
+
+const DEFAULT_PLANS = [
+  {
+    code: "PASS_6M",
+    name: "RankPe Pass (6 Months)",
+    price: 199,
+    days: 180,
+    currency: "INR",
+    badge: "Popular",
+  },
+  {
+    code: "PASS_1Y",
+    name: "RankPe Pass (1 Year)",
+    price: 299,
+    days: 365,
+    currency: "INR",
+    badge: "Best Value",
+  },
+];
 
 function SubscriptionPage() {
   const navigate = useNavigate();
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedPlan, setSelectedPlan] = useState("PASS_6M");
+  const [paymentLoading, setPaymentLoading] = useState(false);
 
-  const [status, setStatus] =
-    useState(null);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [paymentLoading, setPaymentLoading] =
-    useState(false);
-
-useEffect(() => {
-  let active = true;
-
-  paymentService
-    .getSubscriptionStatus()
-    .then((response) => {
-      if (!active) return;
-
-      setStatus(response?.data || null);
-    })
-    .catch((error) => {
-      if (!active) return;
-
-      toast.error(
-        error?.response?.data?.message ||
-          error?.message ||
-          "Unable to load subscription status."
-      );
-    })
-    .finally(() => {
-      if (!active) return;
-
-      setLoading(false);
-    });
-
-  return () => {
-    active = false;
+  const fetchStatus = async () => {
+    const response = await paymentService.getPassStatus();
+    setStatus(response?.data || null);
   };
-}, []);
 
-  // =========================================
-  // SUBSCRIBE
-  // =========================================
+  useEffect(() => {
+    let active = true;
 
-  const handleSubscribe = async () => {
-    if (paymentLoading) {
-      return;
-    }
+    paymentService
+      .getPassStatus()
+      .then((response) => {
+        if (!active) return;
+        setStatus(response?.data || null);
+      })
+      .catch((error) => {
+        if (!active) return;
+        toast.error(
+          error?.response?.data?.message ||
+            error?.message ||
+            "Unable to load RankPe Pass status."
+        );
+      })
+      .finally(() => {
+        if (!active) return;
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const plans =
+    Array.isArray(status?.plans) && status.plans.length > 0
+      ? status.plans
+      : DEFAULT_PLANS;
+
+  const handleBuyPass = async (planCode) => {
+    if (paymentLoading) return;
 
     try {
       setPaymentLoading(true);
+      setSelectedPlan(planCode);
 
-// -------------------------------------
-// CREATE SERVER ORDER
-// -------------------------------------
+      const response = await paymentService.createPassOrder(planCode);
+      const data = response?.data;
 
-const response =
-  await paymentService.createSubscriptionOrder();
+      if (!data?.orderId) {
+        throw new Error("RankPe Pass order could not be created.");
+      }
 
-const data = response?.data;
+      if (data?.mock) {
+        await paymentService.verifyPassPayment({
+          razorpay_order_id: data.orderId,
+          razorpay_payment_id: `mock_payment_${Date.now()}`,
+          razorpay_signature: "mock_signature",
+        });
 
-if (!data?.orderId) {
-  throw new Error(
-    "Subscription order could not be created."
-  );
-}
+        toast.success("RankPe Pass activated successfully!");
+        await fetchStatus();
+        return;
+      }
 
-// -------------------------------------
-// MOCK PAYMENT
-// -------------------------------------
+      await loadRazorpay();
 
-if (data?.mock) {
-  await paymentService.verifySubscriptionPayment({
-    razorpay_order_id: data.orderId,
-    razorpay_payment_id: `mock_payment_${Date.now()}`,
-    razorpay_signature: "mock_signature",
-  });
+      if (!data?.keyId) {
+        throw new Error("Payment service is not configured.");
+      }
 
-  toast.success(
-    "Subscription activated successfully."
-  );
+      await new Promise((resolve, reject) => {
+        let completed = false;
 
-  const statusResponse =
-    await paymentService.getSubscriptionStatus();
-
-  setStatus(statusResponse?.data || null);
-
-  return;
-}
-
-// -------------------------------------
-// LOAD RAZORPAY
-// -------------------------------------
-
-await loadRazorpay();
-
-if (!data?.keyId) {
-  throw new Error(
-    "Payment service is not configured."
-  );
-}
-
-      // -------------------------------------
-      // OPEN RAZORPAY
-      // -------------------------------------
-
-      await new Promise(
-        (resolve, reject) => {
-          let completed = false;
-
-          const checkout =
-            new window.Razorpay({
-              key: data.keyId,
-
-              amount: data.amount,
-
-              currency:
-                data.currency ||
-                "INR",
-
-              name: "RankPe",
-
-              description:
-                data.description ||
-                "RankPe Premium Subscription",
-
-              order_id:
-                data.orderId,
-
-              prefill:
-                data.prefill || undefined,
-
-              handler:
-                async (
-                  paymentResponse
-                ) => {
-                  try {
-                    if (completed) {
-                      return;
-                    }
-
-                    completed = true;
-
-                    await paymentService.verifySubscriptionPayment(
-                      {
-                        razorpay_order_id:
-                          paymentResponse.razorpay_order_id,
-
-                        razorpay_payment_id:
-                          paymentResponse.razorpay_payment_id,
-
-                        razorpay_signature:
-                          paymentResponse.razorpay_signature,
-                      }
-                    );
-
-                    resolve();
-                  } catch (error) {
-                    reject(error);
-                  }
-                },
-
-              modal: {
-                ondismiss: () => {
-                  if (completed) {
-                    return;
-                  }
-
-                  completed = true;
-
-                  reject(
-                    new Error(
-                      "Payment was cancelled."
-                    )
-                  );
-                },
-              },
-
-              theme: {
-                color: "#2563eb",
-              },
-            });
-
-          checkout.on(
-            "payment.failed",
-            () => {
-              if (completed) {
-                return;
-              }
-
+        const checkout = new window.Razorpay({
+          key: data.keyId,
+          amount: data.amount,
+          currency: data.currency || "INR",
+          name: "RankPe",
+          description: data.planName || "RankPe One-Time Exam Pass",
+          order_id: data.orderId,
+          handler: async (paymentResponse) => {
+            try {
+              if (completed) return;
               completed = true;
 
-              reject(
-                new Error(
-                  "Payment failed. Please try again."
-                )
-              );
+              await paymentService.verifyPassPayment({
+                razorpay_order_id: paymentResponse.razorpay_order_id,
+                razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                razorpay_signature: paymentResponse.razorpay_signature,
+              });
+
+              resolve();
+            } catch (error) {
+              reject(error);
             }
-          );
+          },
+          modal: {
+            ondismiss: () => {
+              if (completed) return;
+              completed = true;
+              reject(new Error("Payment was cancelled."));
+            },
+          },
+          theme: { color: "#2563eb" },
+        });
 
-          checkout.open();
-        }
+        checkout.open();
+      });
+
+      toast.success("RankPe Pass activated successfully!");
+      await fetchStatus();
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Payment could not be completed."
       );
-
-      // -------------------------------------
-      // SUCCESS
-      // -------------------------------------
-
-toast.success(
-  "Subscription activated successfully."
-);
-
-try {
-  const statusResponse =
-    await paymentService.getSubscriptionStatus();
-
-  setStatus(
-    statusResponse?.data || null
-  );
-} catch (statusError) {
-  toast.error(
-    statusError?.response?.data?.message ||
-      statusError?.message ||
-      "Subscription status could not be refreshed."
-  );
-}} finally {
+    } finally {
       setPaymentLoading(false);
     }
   };
 
-  // =========================================
-  // LOADING
-  // =========================================
-
   if (loading) {
     return (
-      <div className="flex min-h-[500px] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-
-          <p className="mt-4 text-slate-500">
-            Loading subscription...
-          </p>
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 w-48 bg-slate-200 rounded" />
+          <div className="h-44 bg-slate-200 rounded-2xl" />
         </div>
       </div>
     );
   }
 
-  const trial = status?.trial;
-
-  const subscription =
-    status?.subscription;
-
-  const premiumAccess =
-    Boolean(status?.premiumAccess);
-
-  // =========================================
-  // VIEW
-  // =========================================
+  const isPassActive = Boolean(status?.active && status?.subscription);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      {/* =====================================
-          HEADER
-      ===================================== */}
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back
+      </button>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-            Premium Access
-          </h1>
-
-          <p className="mt-2 text-slate-500 dark:text-slate-400">
-            Manage your RankPe premium access.
-          </p>
+      <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6 sm:p-8 shadow-sm">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold mb-3">
+          <Sparkles className="w-3.5 h-3.5" />
+          One-Time Payment • No Monthly Auto-Debit
         </div>
-
-        <button
-          type="button"
-          onClick={() =>
-            navigate("/student/exams")
-          }
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <ArrowLeft size={17} />
-
-          Back to Exams
-        </button>
+        <h1 className="text-2xl sm:text-3xl font-bold">RankPe Exam Pass</h1>
+        <p className="text-blue-100 mt-2 text-sm sm:text-base max-w-2xl">
+          App, Chapter-wise Tests, PYQs, Daily Current Affairs aur Study
+          Materials hamesha FREE hain. RankPe Pass sirf saari Paid Test Series
+          aur Full-Length Mock Tests ko ek baar me unlock karta hai.
+        </p>
       </div>
 
-      {/* =====================================
-          ACTIVE SUBSCRIPTION
-      ===================================== */}
-
-      {subscription ? (
-        <div className="rounded-2xl border border-green-200 bg-green-50 p-6 dark:border-green-900/50 dark:bg-green-900/10">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <CheckCircle2
-                className="mt-0.5 text-green-600"
-                size={24}
-              />
-
-              <div>
-                <h2 className="font-bold text-green-800 dark:text-green-300">
-                  Premium Subscription Active
-                </h2>
-
-                <p className="mt-1 text-sm text-green-700 dark:text-green-400">
-                  Your premium access is currently active.
-                </p>
-              </div>
-            </div>
-
-            <div className="text-left sm:text-right">
-              <p className="text-sm text-green-700 dark:text-green-400">
-                Valid until
-              </p>
-
-              <p className="font-bold text-green-800 dark:text-green-300">
-                {formatDate(
-                  subscription.endDate
-                )}
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {/* =====================================
-          FREE TRIAL
-      ===================================== */}
-
-      {trial?.active ? (
-        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-6 dark:border-blue-900/50 dark:bg-blue-900/10">
+      {isPassActive ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-start gap-3">
-            <Clock3
-              className="mt-0.5 text-blue-600"
-              size={23}
-            />
-
+            <CheckCircle2 className="w-6 h-6 text-emerald-600 mt-0.5 shrink-0" />
             <div>
-              <h2 className="font-bold text-blue-800 dark:text-blue-300">
-                Your Free Trial Is Active
+              <h2 className="text-lg font-bold text-emerald-900">
+                RankPe Pass Active ({status.subscription.plan})
               </h2>
-
-              <p className="mt-1 text-sm text-blue-700 dark:text-blue-400">
-                You have{" "}
-                <strong>
-                  {trial.remainingDays}
-                </strong>{" "}
-                day
-                {trial.remainingDays === 1
-                  ? ""
-                  : "s"}{" "}
-                remaining.
-              </p>
-
-              <p className="mt-1 text-xs text-blue-600 dark:text-blue-500">
-                Trial ends on{" "}
-                {formatDate(
-                  trial.trialEndDate
-                )}
+              <p className="text-sm text-emerald-800 mt-1">
+                Valid from {formatDate(status.subscription.startDate)} to{" "}
+                <strong>{formatDate(status.subscription.endDate)}</strong>
               </p>
             </div>
           </div>
-        </div>
-      ) : null}
-
-      {/* =====================================
-          ACTIVE ACCESS MESSAGE
-      ===================================== */}
-
-      {premiumAccess ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Premium exams are unlocked
-          </h2>
-
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            You can return to exams and access all
-            premium tests available to your account.
-          </p>
-
           <button
             type="button"
-            onClick={() =>
-              navigate("/student/exams")
-            }
-            className="mt-5 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700"
+            onClick={() => navigate("/student/test-series")}
+            className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
           >
-            Browse Exams
+            Go to Test Series
           </button>
         </div>
-      ) : null}
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {plans.map((plan) => {
+            const isSelected = selectedPlan === plan.code;
+            return (
+              <div
+                key={plan.code}
+                className={`rounded-2xl border p-6 bg-white flex flex-col justify-between transition ${
+                  plan.code === "PASS_1Y"
+                    ? "border-blue-500 ring-1 ring-blue-500 shadow-md"
+                    : "border-slate-200 shadow-sm"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700">
+                      <Award className="w-4 h-4" />
+                      {plan.name}
+                    </span>
+                    {plan.badge && (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                        {plan.badge}
+                      </span>
+                    )}
+                  </div>
 
-      {/* =====================================
-          SUBSCRIPTION CARD
-      ===================================== */}
+                  <div className="flex items-baseline gap-1 my-3">
+                    <span className="text-3xl font-extrabold text-slate-900">
+                      ₹{plan.price}
+                    </span>
+                    <span className="text-sm text-slate-500">
+                      / {plan.days} days (One-Time)
+                    </span>
+                  </div>
 
-      {!subscription ? (
-        <SubscriptionCard
-          amount={status?.plan?.amount || 499}
-          currency={status?.plan?.currency || "INR"}
-          loading={paymentLoading}
-          onSubscribe={handleSubscribe}
-        />
-      ) : null}
+                  <ul className="space-y-2 text-sm text-slate-700 mt-4">
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      All Bihar Board & Sarkari Exam Test Series unlocked
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      Unlimited access to all new Paid Mock Tests
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      Bilingual Solutions, Ranker&apos;s Notes & All-India Rank
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                      100% One-Time UPI payment (No monthly auto-debit)
+                    </li>
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={paymentLoading}
+                  onClick={() => handleBuyPass(plan.code)}
+                  className={`mt-6 w-full py-3 rounded-xl font-semibold text-sm transition ${
+                    plan.code === "PASS_1Y"
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
+                      : "bg-slate-900 text-white hover:bg-slate-800"
+                  } disabled:opacity-60`}
+                >
+                  {paymentLoading && isSelected
+                    ? "Opening Checkout..."
+                    : `Unlock for ₹${plan.price} (One-Time)`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

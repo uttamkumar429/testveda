@@ -3,6 +3,9 @@ const { successResponse } = require("../utils/response");
 const {
   createPaymentOrder,
   verifyPayment,
+  createSeriesOrder,
+  verifySeriesPayment,
+  getPurchasedSeries,
   createSubscriptionOrder,
   verifySubscriptionPayment,
   getSubscriptionStatus,
@@ -42,13 +45,60 @@ exports.verify = asyncHandler(async (req, res) => {
   );
 });
 
-exports.createSubscriptionOrder = asyncHandler(async (req, res) => {
-  const result = await createSubscriptionOrder(req.user._id);
+exports.createSeriesOrder = asyncHandler(async (req, res) => {
+  const result = await createSeriesOrder(
+    req.user._id,
+    req.body.testSeriesId
+  );
 
   return successResponse(
     res,
     200,
-    "Subscription order created successfully.",
+    result.alreadyPaid
+      ? "Test series is already purchased."
+      : "Test series payment order created successfully.",
+    result
+  );
+});
+
+exports.verifySeries = asyncHandler(async (req, res) => {
+  const result = await verifySeriesPayment(
+    req.user._id,
+    req.body.testSeriesId,
+    req.body.razorpay_order_id,
+    req.body.razorpay_payment_id,
+    req.body.razorpay_signature
+  );
+
+  return successResponse(
+    res,
+    200,
+    "Test series unlocked successfully.",
+    result
+  );
+});
+
+exports.getPurchasedSeries = asyncHandler(async (req, res) => {
+  const result = await getPurchasedSeries(req.user._id);
+
+  return successResponse(
+    res,
+    200,
+    "Purchased test series fetched successfully.",
+    result
+  );
+});
+
+exports.createSubscriptionOrder = asyncHandler(async (req, res) => {
+  const result = await createSubscriptionOrder(
+    req.user._id,
+    req.body?.plan || "PASS_6M"
+  );
+
+  return successResponse(
+    res,
+    200,
+    "RankPe Pass order created successfully.",
     result
   );
 });
@@ -64,7 +114,7 @@ exports.verifySubscription = asyncHandler(async (req, res) => {
   return successResponse(
     res,
     200,
-    "Subscription activated successfully.",
+    "RankPe Pass activated successfully.",
     result
   );
 });
@@ -75,7 +125,7 @@ exports.getSubscriptionStatus = asyncHandler(async (req, res) => {
   return successResponse(
     res,
     200,
-    "Subscription status fetched successfully.",
+    "RankPe Pass status fetched successfully.",
     result
   );
 });

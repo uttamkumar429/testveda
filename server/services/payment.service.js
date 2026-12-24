@@ -1,12 +1,14 @@
-﻿const crypto = require("crypto");
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const TestSnapshot = require("../models/TestSnapshot");
 const TestPurchase = require("../models/TestPurchase");
+const TestSeriesPurchase = require("../models/TestSeriesPurchase");
 const Subscription = require("../models/Subscription");
 const PaymentWebhookEvent = require("../models/PaymentWebhookEvent");
 const ApiError = require("../utils/ApiError");
 const {
   getStudentAccessStatus,
+  getPurchasedSeriesIds,
 } = require("./access.service");
 
 const RAZORPAY_BASE_URL = "https://api.razorpay.com/v1";
@@ -15,6 +17,17 @@ const RAZORPAY_API_TIMEOUT_MS = Math.max(
   Number(process.env.RAZORPAY_API_TIMEOUT_MS || 10000)
 );
 const ORDER_CREATION_LOCK_MS = 30000;
+
+const getTestSeriesModel = () => {
+  if (mongoose.models.TestSeries) {
+    return mongoose.models.TestSeries;
+  }
+  try {
+    return require("../models/TestSeries");
+  } catch {
+    throw new ApiError(500, "TestSeries model is not available.");
+  }
+};
 
 const isMockMode = () =>
   String(process.env.PAYMENT_MODE || "razorpay").toLowerCase() === "mock";
@@ -38,10 +51,7 @@ const getRazorpayConfig = () => {
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
   if (!keyId || !keySecret) {
-    throw new ApiError(
-      503,
-      "Payment service is not configured."
-    );
+    throw new ApiError(503, "Payment service is not configured.");
   }
 
   return { keyId, keySecret };
@@ -51,10 +61,7 @@ const getWebhookSecret = () => {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
   if (!secret) {
-    throw new ApiError(
-      503,
-      "Payment webhook is not configured."
-    );
+    throw new ApiError(503, "Payment webhook is not configured.");
   }
 
   return secret;
@@ -144,8 +151,7 @@ const razorpayRequest = async (method, path, body) => {
     if (!response.ok) {
       throw new ApiError(
         502,
-        data?.error?.description ||
-          "Payment gateway request failed."
+        data?.error?.description || "Payment gateway request failed."
       );
     }
 
@@ -155,43 +161,52 @@ const razorpayRequest = async (method, path, body) => {
   }
 };
 
-const getSubscriptionConfig = () => {
-  const price = Number(
-    process.env.SUBSCRIPTION_PRICE || 499
-  );
-  const days = Number(
-    process.env.SUBSCRIPTION_DAYS || 30
-  );
+// One-Time RankPe Pass plans (No monthly auto-debit)
+const getPassPlans = () => {
   const currency = String(
-    process.env.SUBSCRIPTION_CURRENCY || "INR"
+    process.env.PASS_CURRENCY || process.env.SUBSCRIPTION_CURRENCY || "INR"
   ).toUpperCase();
 
-  if (
-    !Number.isFinite(price) ||
-    price <= 0 ||
-    !Number.isFinite(days) ||
-    days <= 0 ||
-    !/^[A-Z]{3}$/.test(currency)
-  ) {
-    throw new ApiError(
-      500,
-      "Subscription configuration is invalid."
-    );
-  }
-
   return {
-    price,
-    days: Math.floor(days),
-    currency,
+    PASS_6M: {
+      code: "PASS_6M",
+      name: "RankPe Pass (6 Months)",
+      price: Number(process.env.PASS_6M_PRICE || 199),
+      days: Math.floor(Number(process.env.PASS_6M_DAYS || 180)),
+      currency,
+      badge: "Popular",
+    },
+    PASS_1Y: {
+      code: "PASS_1Y",
+      name: "RankPe Pass (1 Year)",
+      price: Number(process.env.PASS_1Y_PRICE || 299),
+      days: Math.floor(Number(process.env.PASS_1Y_DAYS || 365)),
+      currency,
+      badge: "Best Value",
+    },
   };
 };
 
-const getOrder = async (orderId) => {
-  return razorpayRequest(
-    "GET",
-    `/orders/${encodeURIComponent(orderId)}`
-  );
+const resolvePassPlan = (requestedPlan) => {
+  const plans = getPassPlans();
+  const normalized = String(requestedPlan || "PASS_6M").toUpperCase();
+  const selected = plans[normalized] || plans.PASS_6M;
+
+  if (
+    !Number.isFinite(selected.price) ||
+    selected.price <= 0 ||
+    !Number.isFinite(selected.days) ||
+    selected.days <= 0 ||
+    !/^[A-Z]{3}$/.test(selected.currency)
+  ) {
+    throw new ApiError(500, "RankPe Pass configuration is invalid.");
+  }
+
+  return selected;
 };
+
+const getOrder = async (orderId) =>
+  razorpayRequest("GET", `/orders/${encodeURIComponent(orderId)}`);
 
 const getCapturedPaymentForOrder = async (
   orderId,
@@ -205,9 +220,7 @@ const getCapturedPaymentForOrder = async (
 
   const expectedPaise = toPaise(expectedAmount);
 
-  return (
-    result?.items || []
-  ).find(
+  return (result?.items || []).find(
     (payment) =>
       payment?.status === "captured" &&
       payment?.order_id === orderId &&
@@ -216,11 +229,11 @@ const getCapturedPaymentForOrder = async (
   );
 };
 
-const buildTestOrderResponse = (
-  purchase,
-  snapshot,
-  keyId
-) => ({
+// =========================================================
+// 1. INDIVIDUAL MOCK TEST PURCHASE (ONE-TIME)
+// =========================================================
+
+const buildTestOrderResponse = (purchase, snapshot, keyId) => ({
   alreadyPaid: purchase.status === "PAID",
   keyId,
   orderId: purchase.razorpayOrderId,
@@ -231,19 +244,13 @@ const buildTestOrderResponse = (
   mock: false,
 });
 
-const markTestPurchasePaid = async (
-  purchase,
-  razorpayPaymentId
-) => {
+const markTestPurchasePaid = async (purchase, razorpayPaymentId) => {
   if (purchase.status === "PAID") {
     return purchase;
   }
 
   return TestPurchase.findOneAndUpdate(
-    {
-      _id: purchase._id,
-      status: { $ne: "PAID" },
-    },
+    { _id: purchase._id, status: { $ne: "PAID" } },
     {
       $set: {
         status: "PAID",
@@ -285,10 +292,7 @@ const createPaymentOrder = async (studentId, snapshotId) => {
   });
 
   if (purchase?.status === "PAID") {
-    return {
-      alreadyPaid: true,
-      testSnapshotId: snapshotId,
-    };
+    return { alreadyPaid: true, testSnapshotId: snapshotId };
   }
 
   const { keyId } = getRazorpayConfig();
@@ -307,10 +311,9 @@ const createPaymentOrder = async (studentId, snapshotId) => {
       };
     }
 
-    const mockOrderId =
-      `mock_order_${Date.now()}_${crypto
-        .randomBytes(4)
-        .toString("hex")}`;
+    const mockOrderId = `mock_order_${Date.now()}_${crypto
+      .randomBytes(4)
+      .toString("hex")}`;
 
     if (!purchase) {
       purchase = await TestPurchase.create({
@@ -344,54 +347,38 @@ const createPaymentOrder = async (studentId, snapshotId) => {
   }
 
   if (purchase?.razorpayOrderId) {
-    try {
-      const order = await getOrder(purchase.razorpayOrderId);
+    const order = await getOrder(purchase.razorpayOrderId);
 
-      if (order?.status === "paid") {
-        const capturedPayment =
-          await getCapturedPaymentForOrder(
-            purchase.razorpayOrderId,
-            purchase.amount,
-            purchase.currency
-          );
-
-        if (capturedPayment) {
-          const updated = await markTestPurchasePaid(
-            purchase,
-            capturedPayment.id
-          );
-
-          return {
-            alreadyPaid: true,
-            testSnapshotId: snapshotId,
-            paymentId: updated?.razorpayPaymentId || capturedPayment.id,
-          };
-        }
-
-        throw new ApiError(
-          409,
-          "Payment is captured by the gateway but is still being reconciled. Please try again shortly."
-        );
-      }
-
-      return buildTestOrderResponse(
-        purchase,
-        snapshot,
-        keyId
+    if (order?.status === "paid") {
+      const capturedPayment = await getCapturedPaymentForOrder(
+        purchase.razorpayOrderId,
+        purchase.amount,
+        purchase.currency
       );
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.statusCode !== 502) {
-        throw error;
+
+      if (capturedPayment) {
+        const updated = await markTestPurchasePaid(
+          purchase,
+          capturedPayment.id
+        );
+
+        return {
+          alreadyPaid: true,
+          testSnapshotId: snapshotId,
+          paymentId: updated?.razorpayPaymentId || capturedPayment.id,
+        };
       }
 
-      // A transient gateway failure should not create another order.
-      throw error;
+      throw new ApiError(
+        409,
+        "Payment is captured by the gateway but is still being reconciled. Please try again shortly."
+      );
     }
+
+    return buildTestOrderResponse(purchase, snapshot, keyId);
   }
 
-  const lockUntil = new Date(
-    Date.now() + ORDER_CREATION_LOCK_MS
-  );
+  const lockUntil = new Date(Date.now() + ORDER_CREATION_LOCK_MS);
 
   if (!purchase) {
     try {
@@ -405,9 +392,7 @@ const createPaymentOrder = async (studentId, snapshotId) => {
         orderCreationLockUntil: lockUntil,
       });
     } catch (error) {
-      if (error?.code !== 11000) {
-        throw error;
-      }
+      if (error?.code !== 11000) throw error;
 
       purchase = await TestPurchase.findOne({
         student: studentId,
@@ -415,11 +400,7 @@ const createPaymentOrder = async (studentId, snapshotId) => {
       });
 
       if (purchase?.razorpayOrderId) {
-        return buildTestOrderResponse(
-          purchase,
-          snapshot,
-          keyId
-        );
+        return buildTestOrderResponse(purchase, snapshot, keyId);
       }
 
       throw new ApiError(
@@ -460,39 +441,32 @@ const createPaymentOrder = async (studentId, snapshotId) => {
   }
 
   try {
-    const receipt =
-      `AbhyasVeda_${String(studentId).slice(-8)}_${String(snapshotId).slice(-8)}_${Date.now()}`;
+    const receipt = `rankpe_t_${String(studentId).slice(-6)}_${String(
+      snapshotId
+    ).slice(-6)}_${Date.now()}`;
 
-    const order = await razorpayRequest(
-      "POST",
-      "/orders",
-      {
-        amount,
+    const order = await razorpayRequest("POST", "/orders", {
+      amount,
+      currency: "INR",
+      receipt: receipt.slice(0, 40),
+      notes: {
+        testSnapshotId: snapshotId.toString(),
+        studentId: studentId.toString(),
+        type: "TEST_PURCHASE",
+      },
+    });
+
+    await TestPurchase.findByIdAndUpdate(purchase._id, {
+      $set: {
+        amount: amountRupees,
         currency: "INR",
-        receipt: receipt.slice(0, 40),
-        notes: {
-          testSnapshotId: snapshotId.toString(),
-          studentId: studentId.toString(),
-          type: "TEST_PURCHASE",
-        },
-      }
-    );
-
-    await TestPurchase.findByIdAndUpdate(
-      purchase._id,
-      {
-        $set: {
-          amount: amountRupees,
-          currency: "INR",
-          status: "CREATED",
-          razorpayOrderId: order.id,
-          razorpayPaymentId: null,
-          pendingKey: `${studentId}:MONTHLY`,
-          failureReason: null,
-          orderCreationLockUntil: null,
-        },
-      }
-    );
+        status: "CREATED",
+        razorpayOrderId: order.id,
+        razorpayPaymentId: null,
+        failureReason: null,
+        orderCreationLockUntil: null,
+      },
+    });
 
     return {
       alreadyPaid: false,
@@ -505,17 +479,13 @@ const createPaymentOrder = async (studentId, snapshotId) => {
       title: snapshot.title,
     };
   } catch (error) {
-    await TestPurchase.findByIdAndUpdate(
-      purchase._id,
-      {
-        $set: {
-          status: "FAILED",
-          orderCreationLockUntil: null,
-          failureReason: error.message,
-          pendingKey: null,
-        },
-      }
-    );
+    await TestPurchase.findByIdAndUpdate(purchase._id, {
+      $set: {
+        status: "FAILED",
+        orderCreationLockUntil: null,
+        failureReason: error.message,
+      },
+    });
 
     throw error;
   }
@@ -557,10 +527,7 @@ const verifyPayment = async (
   }
 
   if (isMockMode()) {
-    const updated = await markTestPurchasePaid(
-      purchase,
-      razorpayPaymentId
-    );
+    const updated = await markTestPurchasePaid(purchase, razorpayPaymentId);
 
     return {
       paid: true,
@@ -577,10 +544,7 @@ const verifyPayment = async (
     .digest("hex");
 
   if (!safeTimingCompare(expectedSignature, razorpaySignature)) {
-    throw new ApiError(
-      400,
-      "Payment signature verification failed."
-    );
+    throw new ApiError(400, "Payment signature verification failed.");
   }
 
   const payment = await razorpayRequest(
@@ -600,10 +564,7 @@ const verifyPayment = async (
     );
   }
 
-  const updated = await markTestPurchasePaid(
-    purchase,
-    razorpayPaymentId
-  );
+  const updated = await markTestPurchasePaid(purchase, razorpayPaymentId);
 
   return {
     paid: true,
@@ -631,198 +592,174 @@ const hasPaidForTest = async (studentId, snapshotId) => {
   return Boolean(purchase);
 };
 
-const createSubscriptionOrder = async (studentId) => {
-  if (!mongoose.isValidObjectId(studentId)) {
-    throw new ApiError(400, "Invalid student ID.");
+// =========================================================
+// 2. TEST SERIES BUNDLE PURCHASE (ONE-TIME)
+// =========================================================
+
+const markSeriesPurchasePaid = async (
+  purchase,
+  razorpayPaymentId,
+  validityDays = 180
+) => {
+  if (purchase.status === "PAID") {
+    return purchase;
   }
 
-  const config = getSubscriptionConfig();
-  const { keyId } = getRazorpayConfig();
-  const amount = toPaise(config.price);
+  const now = new Date();
+  const validUntil =
+    validityDays > 0 ? addDays(now, Math.floor(validityDays)) : null;
 
-  const activeSubscription = await Subscription.findOne({
-    student: studentId,
-    status: "ACTIVE",
-    startDate: { $lte: new Date() },
-    endDate: { $gte: new Date() },
-  })
-    .select("_id endDate")
+  return TestSeriesPurchase.findOneAndUpdate(
+    { _id: purchase._id, status: { $ne: "PAID" } },
+    {
+      $set: {
+        status: "PAID",
+        razorpayPaymentId,
+        paidAt: now,
+        validUntil,
+        failureReason: null,
+        orderCreationLockUntil: null,
+      },
+    },
+    { new: true }
+  );
+};
+
+const createSeriesOrder = async (studentId, testSeriesId) => {
+  if (
+    !mongoose.isValidObjectId(studentId) ||
+    !mongoose.isValidObjectId(testSeriesId)
+  ) {
+    throw new ApiError(400, "Invalid test series payment request.");
+  }
+
+  const TestSeries = getTestSeriesModel();
+  const series = await TestSeries.findById(testSeriesId)
+    .select("_id title isPaid price validityDays")
     .lean();
 
-  if (activeSubscription) {
-    throw new ApiError(
-      409,
-      "You already have an active subscription."
-    );
+  if (!series) {
+    throw new ApiError(404, "Test series not found.");
   }
 
-  let subscription = await Subscription.findOne({
+  if (!series.isPaid || Number(series.price || 0) <= 0) {
+    throw new ApiError(400, "This test series is free.");
+  }
+
+  const amountRupees = Number(series.price);
+  const amount = toPaise(amountRupees);
+  const validityDays = Math.max(0, Number(series.validityDays || 180));
+
+  let purchase = await TestSeriesPurchase.findOne({
     student: studentId,
-    plan: "MONTHLY",
-    status: "PENDING",
-  }).sort({ createdAt: -1 });
+    testSeries: testSeriesId,
+  });
+
+  if (
+    purchase?.status === "PAID" &&
+    (!purchase.validUntil || purchase.validUntil >= new Date())
+  ) {
+    return {
+      alreadyPaid: true,
+      testSeriesId,
+      validUntil: purchase.validUntil,
+    };
+  }
+
+  const { keyId } = getRazorpayConfig();
 
   if (isMockMode()) {
-    if (subscription?.razorpayOrderId) {
-      return {
-        mock: true,
-        subscriptionId: subscription._id,
-        orderId: subscription.razorpayOrderId,
-        amount: toPaise(subscription.amount),
-        currency: subscription.currency,
-        keyId,
-        plan: subscription.plan,
-        durationDays: config.days,
-      };
-    }
+    const mockOrderId = `mock_series_${Date.now()}_${crypto
+      .randomBytes(4)
+      .toString("hex")}`;
 
-    const mockOrderId =
-      `mock_order_${Date.now()}_${crypto
-        .randomBytes(4)
-        .toString("hex")}`;
-
-    subscription = await Subscription.findOneAndUpdate(
-      {
-        student: studentId,
-        plan: "MONTHLY",
-        status: "PENDING",
-      },
+    purchase = await TestSeriesPurchase.findOneAndUpdate(
+      { student: studentId, testSeries: testSeriesId },
       {
         $set: {
-          amount: config.price,
-          currency: config.currency,
+          amount: amountRupees,
+          currency: "INR",
+          status: "CREATED",
           razorpayOrderId: mockOrderId,
           razorpayPaymentId: null,
-          pendingKey: `${studentId}:MONTHLY`,
           failureReason: null,
         },
       },
-      { new: true }
+      { new: true, upsert: true }
     );
 
-    if (!subscription) {
-      subscription = await Subscription.create({
-        student: studentId,
-        plan: "MONTHLY",
-        amount: config.price,
-        currency: config.currency,
-        status: "PENDING",
-        razorpayOrderId: mockOrderId,
-        pendingKey: `${studentId}:MONTHLY`,
-      });
-    }
-
     return {
+      alreadyPaid: false,
       mock: true,
-      subscriptionId: subscription._id,
+      keyId,
       orderId: mockOrderId,
       amount,
-      currency: config.currency,
-      keyId,
-      plan: "MONTHLY",
-      durationDays: config.days,
+      currency: "INR",
+      testSeriesId,
+      title: series.title,
+      validityDays,
     };
   }
 
-
-  if (subscription?.razorpayOrderId) {
-    const order = await getOrder(subscription.razorpayOrderId);
+  if (purchase?.razorpayOrderId && purchase.status === "CREATED") {
+    const order = await getOrder(purchase.razorpayOrderId);
 
     if (order?.status === "paid") {
-      const capturedPayment =
-        await getCapturedPaymentForOrder(
-          subscription.razorpayOrderId,
-          subscription.amount,
-          subscription.currency
-        );
+      const capturedPayment = await getCapturedPaymentForOrder(
+        purchase.razorpayOrderId,
+        purchase.amount,
+        purchase.currency
+      );
 
       if (capturedPayment) {
-        const activated = await activateSubscription(
-          subscription,
+        const updated = await markSeriesPurchasePaid(
+          purchase,
           capturedPayment.id,
-          config.days
+          validityDays
         );
 
         return {
-          subscriptionId: activated._id,
-          orderId: subscription.razorpayOrderId,
-          amount,
-          currency: config.currency,
-          keyId,
-          plan: "MONTHLY",
-          durationDays: config.days,
-          reconciled: true,
-          mock: false,
+          alreadyPaid: true,
+          testSeriesId,
+          validUntil: updated?.validUntil || null,
+          paymentId: updated?.razorpayPaymentId || capturedPayment.id,
         };
       }
 
       throw new ApiError(
         409,
-        "Payment is captured by the gateway but is still being reconciled. Please try again shortly."
+        "Payment is captured by the gateway but is still being reconciled."
       );
     }
 
     return {
-      subscriptionId: subscription._id,
-      orderId: subscription.razorpayOrderId,
-      amount: toPaise(subscription.amount),
-      currency: subscription.currency,
-      keyId,
-      plan: subscription.plan,
-      durationDays: config.days,
+      alreadyPaid: false,
       mock: false,
+      keyId,
+      orderId: purchase.razorpayOrderId,
+      amount: toPaise(purchase.amount),
+      currency: purchase.currency,
+      testSeriesId,
+      title: series.title,
+      validityDays,
     };
   }
 
+  const lockUntil = new Date(Date.now() + ORDER_CREATION_LOCK_MS);
 
-  if (!subscription) {
-    try {
-      subscription = await Subscription.create({
-        student: studentId,
-        plan: "MONTHLY",
-        amount: config.price,
-        currency: config.currency,
-        status: "PENDING",
-        razorpayOrderId: null,
-        pendingKey: `${studentId}:MONTHLY`,
-        orderCreationLockUntil: new Date(
-          Date.now() + ORDER_CREATION_LOCK_MS
-        ),
-      });
-    } catch (error) {
-      if (error?.code !== 11000) {
-        throw error;
-      }
-
-      subscription = await Subscription.findOne({
-        student: studentId,
-        plan: "MONTHLY",
-        status: "PENDING",
-      }).sort({ createdAt: -1 });
-
-      if (subscription?.razorpayOrderId) {
-        return {
-          subscriptionId: subscription._id,
-          orderId: subscription.razorpayOrderId,
-          amount: toPaise(subscription.amount),
-          currency: subscription.currency,
-          keyId,
-          plan: subscription.plan,
-          durationDays: config.days,
-          mock: false,
-        };
-      }
-
-      throw new ApiError(
-        409,
-        "Subscription order is already being created. Please try again shortly."
-      );
-    }
+  if (!purchase) {
+    purchase = await TestSeriesPurchase.create({
+      student: studentId,
+      testSeries: testSeriesId,
+      amount: amountRupees,
+      currency: "INR",
+      status: "CREATED",
+      orderCreationLockUntil: lockUntil,
+    });
   } else {
-    const locked = await Subscription.findOneAndUpdate(
+    const locked = await TestSeriesPurchase.findOneAndUpdate(
       {
-        _id: subscription._id,
-        razorpayOrderId: null,
+        _id: purchase._id,
         $or: [
           { orderCreationLockUntil: null },
           { orderCreationLockUntil: { $lt: new Date() } },
@@ -830,11 +767,13 @@ const createSubscriptionOrder = async (studentId) => {
       },
       {
         $set: {
-          amount: config.price,
-          currency: config.currency,
-          orderCreationLockUntil: new Date(
-            Date.now() + ORDER_CREATION_LOCK_MS
-          ),
+          amount: amountRupees,
+          currency: "INR",
+          status: "CREATED",
+          razorpayOrderId: null,
+          razorpayPaymentId: null,
+          failureReason: null,
+          orderCreationLockUntil: lockUntil,
         },
       },
       { new: true }
@@ -843,74 +782,173 @@ const createSubscriptionOrder = async (studentId) => {
     if (!locked) {
       throw new ApiError(
         409,
-        "Subscription order is already being created. Please try again shortly."
+        "Test series payment order is already being created."
       );
     }
 
-    subscription = locked;
+    purchase = locked;
   }
 
   try {
-    const receipt =
-      `sub_${String(studentId).slice(-8)}_${Date.now()}`;
+    const receipt = `rankpe_s_${String(studentId).slice(-6)}_${String(
+      testSeriesId
+    ).slice(-6)}_${Date.now()}`;
 
-    const order = await razorpayRequest(
-      "POST",
-      "/orders",
-      {
-        amount,
-        currency: config.currency,
-        receipt: receipt.slice(0, 40),
-        notes: {
-          studentId: String(studentId),
-          type: "MONTHLY_SUBSCRIPTION",
-          subscriptionId: String(subscription._id),
-        },
-      }
-    );
+    const order = await razorpayRequest("POST", "/orders", {
+      amount,
+      currency: "INR",
+      receipt: receipt.slice(0, 40),
+      notes: {
+        studentId: String(studentId),
+        testSeriesId: String(testSeriesId),
+        validityDays: String(validityDays),
+        type: "SERIES_PURCHASE",
+      },
+    });
 
-    await Subscription.findByIdAndUpdate(
-      subscription._id,
-      {
-        $set: {
-          amount: config.price,
-          currency: config.currency,
-          status: "PENDING",
-          razorpayOrderId: order.id,
-          razorpayPaymentId: null,
-          pendingKey: `${studentId}:MONTHLY`,
-          failureReason: null,
-          orderCreationLockUntil: null,
-        },
-      }
-    );
+    await TestSeriesPurchase.findByIdAndUpdate(purchase._id, {
+      $set: {
+        razorpayOrderId: order.id,
+        orderCreationLockUntil: null,
+        failureReason: null,
+      },
+    });
 
     return {
-      subscriptionId: subscription._id,
+      alreadyPaid: false,
+      mock: false,
+      keyId,
       orderId: order.id,
       amount: order.amount,
       currency: order.currency,
-      keyId,
-      plan: "MONTHLY",
-      durationDays: config.days,
-      mock: false,
+      testSeriesId,
+      title: series.title,
+      validityDays,
     };
   } catch (error) {
-    await Subscription.findByIdAndUpdate(
-      subscription._id,
-      {
-        $set: {
-          status: "FAILED",
-          orderCreationLockUntil: null,
-          failureReason: error.message,
-          pendingKey: null,
-        },
-      }
-    );
+    await TestSeriesPurchase.findByIdAndUpdate(purchase._id, {
+      $set: {
+        status: "FAILED",
+        orderCreationLockUntil: null,
+        failureReason: error.message,
+      },
+    });
 
     throw error;
   }
 };
+
+const verifySeriesPayment = async (
+  studentId,
+  testSeriesId,
+  razorpayOrderId,
+  razorpayPaymentId,
+  razorpaySignature
+) => {
+  if (
+    !mongoose.isValidObjectId(studentId) ||
+    !mongoose.isValidObjectId(testSeriesId) ||
+    !razorpayOrderId ||
+    !razorpayPaymentId ||
+    !razorpaySignature
+  ) {
+    throw new ApiError(400, "Invalid test series verification request.");
+  }
+
+  const purchase = await TestSeriesPurchase.findOne({
+    student: studentId,
+    testSeries: testSeriesId,
+    razorpayOrderId,
+  });
+
+  if (!purchase) {
+    throw new ApiError(404, "Test series payment order not found.");
+  }
+
+  const TestSeries = getTestSeriesModel();
+  const series = await TestSeries.findById(testSeriesId)
+    .select("validityDays")
+    .lean();
+  const validityDays = Math.max(0, Number(series?.validityDays || 180));
+
+  if (purchase.status === "PAID") {
+    return {
+      paid: true,
+      testSeriesId,
+      validUntil: purchase.validUntil,
+      paymentId: purchase.razorpayPaymentId,
+    };
+  }
+
+  if (isMockMode()) {
+    const updated = await markSeriesPurchasePaid(
+      purchase,
+      razorpayPaymentId,
+      validityDays
+    );
+
+    return {
+      paid: true,
+      mock: true,
+      testSeriesId,
+      validUntil: updated?.validUntil || null,
+      paymentId: updated?.razorpayPaymentId || razorpayPaymentId,
+    };
+  }
+
+  const { keySecret } = getRazorpayConfig();
+  const expectedSignature = crypto
+    .createHmac("sha256", keySecret)
+    .update(`${purchase.razorpayOrderId}|${razorpayPaymentId}`)
+    .digest("hex");
+
+  if (!safeTimingCompare(expectedSignature, razorpaySignature)) {
+    throw new ApiError(400, "Payment signature verification failed.");
+  }
+
+  const payment = await razorpayRequest(
+    "GET",
+    `/payments/${encodeURIComponent(razorpayPaymentId)}`
+  );
+
+  if (
+    payment.order_id !== purchase.razorpayOrderId ||
+    payment.status !== "captured" ||
+    Number(payment.amount) !== toPaise(purchase.amount) ||
+    payment.currency !== purchase.currency
+  ) {
+    throw new ApiError(
+      400,
+      "Payment has not been captured or does not match the order."
+    );
+  }
+
+  const updated = await markSeriesPurchasePaid(
+    purchase,
+    razorpayPaymentId,
+    validityDays
+  );
+
+  return {
+    paid: true,
+    testSeriesId,
+    validUntil: updated?.validUntil || null,
+    paymentId: updated?.razorpayPaymentId || razorpayPaymentId,
+  };
+};
+
+const getPurchasedSeries = async (studentId) => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new ApiError(400, "Invalid student ID.");
+  }
+
+  const seriesIds = await getPurchasedSeriesIds(studentId);
+  return { purchasedSeriesIds: seriesIds };
+};
+
+// =========================================================
+// 3. RANKPE PASS (ONE-TIME 6M / 1Y — NO AUTO-DEBIT)
+// =========================================================
 
 const activateSubscription = async (
   subscription,
@@ -925,20 +963,14 @@ const activateSubscription = async (
   }
 
   if (subscription.status === "ACTIVE") {
-    throw new ApiError(
-      409,
-      "Subscription is already active."
-    );
+    throw new ApiError(409, "RankPe Pass is already active.");
   }
 
   const startDate = new Date();
   const endDate = addDays(startDate, durationDays);
 
   const updated = await Subscription.findOneAndUpdate(
-    {
-      _id: subscription._id,
-      status: { $ne: "ACTIVE" },
-    },
+    { _id: subscription._id, status: { $ne: "ACTIVE" } },
     {
       $set: {
         status: "ACTIVE",
@@ -946,6 +978,7 @@ const activateSubscription = async (
         endDate,
         razorpayPaymentId,
         activatedAt: startDate,
+        pendingKey: null,
         failureReason: null,
         orderCreationLockUntil: null,
       },
@@ -954,10 +987,7 @@ const activateSubscription = async (
   );
 
   if (!updated) {
-    const current = await Subscription.findById(
-      subscription._id
-    );
-
+    const current = await Subscription.findById(subscription._id);
     if (
       current?.status === "ACTIVE" &&
       current.razorpayPaymentId === razorpayPaymentId
@@ -965,13 +995,250 @@ const activateSubscription = async (
       return current;
     }
 
-    throw new ApiError(
-      409,
-      "Subscription could not be activated safely."
-    );
+    throw new ApiError(409, "RankPe Pass could not be activated safely.");
   }
 
   return updated;
+};
+
+const createSubscriptionOrder = async (studentId, requestedPlan = "PASS_6M") => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new ApiError(400, "Invalid student ID.");
+  }
+
+  const planConfig = resolvePassPlan(requestedPlan);
+  const { keyId } = getRazorpayConfig();
+  const amount = toPaise(planConfig.price);
+  const pendingKey = `${studentId}:${planConfig.code}`;
+
+  const activePass = await Subscription.findOne({
+    student: studentId,
+    status: "ACTIVE",
+    startDate: { $lte: new Date() },
+    endDate: { $gte: new Date() },
+  })
+    .select("_id endDate plan")
+    .lean();
+
+  if (activePass) {
+    throw new ApiError(409, "You already have an active RankPe Pass.");
+  }
+
+  let subscription = await Subscription.findOne({
+    student: studentId,
+    plan: planConfig.code,
+    status: "PENDING",
+  }).sort({ createdAt: -1 });
+
+  if (isMockMode()) {
+    const mockOrderId =
+      subscription?.razorpayOrderId ||
+      `mock_pass_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
+
+    if (!subscription) {
+      subscription = await Subscription.create({
+        student: studentId,
+        plan: planConfig.code,
+        amount: planConfig.price,
+        currency: planConfig.currency,
+        status: "PENDING",
+        razorpayOrderId: mockOrderId,
+        pendingKey,
+      });
+    } else {
+      subscription.amount = planConfig.price;
+      subscription.currency = planConfig.currency;
+      subscription.razorpayOrderId = mockOrderId;
+      subscription.pendingKey = pendingKey;
+      await subscription.save();
+    }
+
+    return {
+      mock: true,
+      subscriptionId: subscription._id,
+      orderId: mockOrderId,
+      amount,
+      currency: planConfig.currency,
+      keyId,
+      plan: planConfig.code,
+      planName: planConfig.name,
+      durationDays: planConfig.days,
+    };
+  }
+
+  if (subscription?.razorpayOrderId) {
+    const order = await getOrder(subscription.razorpayOrderId);
+
+    if (order?.status === "paid") {
+      const capturedPayment = await getCapturedPaymentForOrder(
+        subscription.razorpayOrderId,
+        subscription.amount,
+        subscription.currency
+      );
+
+      if (capturedPayment) {
+        const activated = await activateSubscription(
+          subscription,
+          capturedPayment.id,
+          planConfig.days
+        );
+
+        return {
+          subscriptionId: activated._id,
+          orderId: subscription.razorpayOrderId,
+          amount,
+          currency: planConfig.currency,
+          keyId,
+          plan: planConfig.code,
+          planName: planConfig.name,
+          durationDays: planConfig.days,
+          reconciled: true,
+          mock: false,
+        };
+      }
+
+      throw new ApiError(
+        409,
+        "Payment is captured by the gateway but is still being reconciled."
+      );
+    }
+
+    return {
+      subscriptionId: subscription._id,
+      orderId: subscription.razorpayOrderId,
+      amount: toPaise(subscription.amount),
+      currency: subscription.currency,
+      keyId,
+      plan: subscription.plan,
+      planName: planConfig.name,
+      durationDays: planConfig.days,
+      mock: false,
+    };
+  }
+
+  if (!subscription) {
+    try {
+      subscription = await Subscription.create({
+        student: studentId,
+        plan: planConfig.code,
+        amount: planConfig.price,
+        currency: planConfig.currency,
+        status: "PENDING",
+        razorpayOrderId: null,
+        pendingKey,
+        orderCreationLockUntil: new Date(Date.now() + ORDER_CREATION_LOCK_MS),
+      });
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+
+      subscription = await Subscription.findOne({
+        student: studentId,
+        plan: planConfig.code,
+        status: "PENDING",
+      }).sort({ createdAt: -1 });
+
+      if (subscription?.razorpayOrderId) {
+        return {
+          subscriptionId: subscription._id,
+          orderId: subscription.razorpayOrderId,
+          amount: toPaise(subscription.amount),
+          currency: subscription.currency,
+          keyId,
+          plan: subscription.plan,
+          planName: planConfig.name,
+          durationDays: planConfig.days,
+          mock: false,
+        };
+      }
+
+      throw new ApiError(
+        409,
+        "RankPe Pass order is already being created. Please try again shortly."
+      );
+    }
+  } else {
+    const locked = await Subscription.findOneAndUpdate(
+      {
+        _id: subscription._id,
+        razorpayOrderId: null,
+        $or: [
+          { orderCreationLockUntil: null },
+          { orderCreationLockUntil: { $lt: new Date() } },
+        ],
+      },
+      {
+        $set: {
+          amount: planConfig.price,
+          currency: planConfig.currency,
+          orderCreationLockUntil: new Date(
+            Date.now() + ORDER_CREATION_LOCK_MS
+          ),
+        },
+      },
+      { new: true }
+    );
+
+    if (!locked) {
+      throw new ApiError(
+        409,
+        "RankPe Pass order is already being created. Please try again shortly."
+      );
+    }
+
+    subscription = locked;
+  }
+
+  try {
+    const receipt = `rankpe_p_${String(studentId).slice(-8)}_${Date.now()}`;
+
+    const order = await razorpayRequest("POST", "/orders", {
+      amount,
+      currency: planConfig.currency,
+      receipt: receipt.slice(0, 40),
+      notes: {
+        studentId: String(studentId),
+        type: "RANKPE_PASS",
+        plan: planConfig.code,
+        subscriptionId: String(subscription._id),
+      },
+    });
+
+    await Subscription.findByIdAndUpdate(subscription._id, {
+      $set: {
+        amount: planConfig.price,
+        currency: planConfig.currency,
+        status: "PENDING",
+        razorpayOrderId: order.id,
+        razorpayPaymentId: null,
+        pendingKey,
+        failureReason: null,
+        orderCreationLockUntil: null,
+      },
+    });
+
+    return {
+      subscriptionId: subscription._id,
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      keyId,
+      plan: planConfig.code,
+      planName: planConfig.name,
+      durationDays: planConfig.days,
+      mock: false,
+    };
+  } catch (error) {
+    await Subscription.findByIdAndUpdate(subscription._id, {
+      $set: {
+        status: "FAILED",
+        orderCreationLockUntil: null,
+        failureReason: error.message,
+        pendingKey: null,
+      },
+    });
+
+    throw error;
+  }
 };
 
 const verifySubscriptionPayment = async (
@@ -988,7 +1255,7 @@ const verifySubscriptionPayment = async (
   ) {
     throw new ApiError(
       400,
-      "Invalid subscription payment verification request."
+      "Invalid RankPe Pass payment verification request."
     );
   }
 
@@ -998,19 +1265,16 @@ const verifySubscriptionPayment = async (
   });
 
   if (!subscription) {
-    throw new ApiError(
-      404,
-      "Subscription order not found."
-    );
+    throw new ApiError(404, "RankPe Pass order not found.");
   }
 
-  const config = getSubscriptionConfig();
+  const planConfig = resolvePassPlan(subscription.plan);
 
   if (isMockMode()) {
     const activated = await activateSubscription(
       subscription,
       razorpayPaymentId || `mock_payment_${Date.now()}`,
-      config.days
+      planConfig.days
     );
 
     return {
@@ -1031,6 +1295,7 @@ const verifySubscriptionPayment = async (
   ) {
     return {
       subscriptionId: subscription._id,
+      plan: subscription.plan,
       status: subscription.status,
       startDate: subscription.startDate,
       endDate: subscription.endDate,
@@ -1040,16 +1305,11 @@ const verifySubscriptionPayment = async (
   const { keySecret } = getRazorpayConfig();
   const expectedSignature = crypto
     .createHmac("sha256", keySecret)
-    .update(
-      `${subscription.razorpayOrderId}|${razorpayPaymentId}`
-    )
+    .update(`${subscription.razorpayOrderId}|${razorpayPaymentId}`)
     .digest("hex");
 
   if (!safeTimingCompare(expectedSignature, razorpaySignature)) {
-    throw new ApiError(
-      400,
-      "Payment signature verification failed."
-    );
+    throw new ApiError(400, "Payment signature verification failed.");
   }
 
   const payment = await razorpayRequest(
@@ -1065,14 +1325,14 @@ const verifySubscriptionPayment = async (
   ) {
     throw new ApiError(
       400,
-      "Payment has not been captured or does not match the subscription."
+      "Payment has not been captured or does not match the pass order."
     );
   }
 
   const activated = await activateSubscription(
     subscription,
     razorpayPaymentId,
-    config.days
+    planConfig.days
   );
 
   return {
@@ -1092,7 +1352,7 @@ const getSubscriptionStatus = async (studentId) => {
   }
 
   const access = await getStudentAccessStatus(studentId);
-  const config = getSubscriptionConfig();
+  const plans = getPassPlans();
 
   return {
     active: Boolean(access.subscription),
@@ -1100,14 +1360,21 @@ const getSubscriptionStatus = async (studentId) => {
     accessType: access.accessType,
     trial: access.trial,
     subscription: access.subscription,
+    purchasedSeriesIds: access.purchasedSeriesIds,
     plan: {
-      name: "MONTHLY",
-      amount: config.price,
-      currency: config.currency,
-      durationDays: config.days,
+      name: plans.PASS_6M.name,
+      code: plans.PASS_6M.code,
+      amount: plans.PASS_6M.price,
+      currency: plans.PASS_6M.currency,
+      durationDays: plans.PASS_6M.days,
     },
+    plans: Object.values(plans),
   };
 };
+
+// =========================================================
+// 4. RAZORPAY WEBHOOK (HANDLES TEST + SERIES + RANKPE PASS)
+// =========================================================
 
 const processCapturedPayment = async (payment) => {
   const orderId = payment?.order_id;
@@ -1116,6 +1383,7 @@ const processCapturedPayment = async (payment) => {
     return { handled: false };
   }
 
+  // A. Individual Test
   const testPurchase = await TestPurchase.findOne({
     razorpayOrderId: orderId,
   });
@@ -1131,14 +1399,35 @@ const processCapturedPayment = async (payment) => {
       );
     }
 
-    await markTestPurchasePaid(
-      testPurchase,
-      payment.id
-    );
-
+    await markTestPurchasePaid(testPurchase, payment.id);
     return { handled: true, type: "TEST_PURCHASE" };
   }
 
+  // B. Test Series Bundle
+  const seriesPurchase = await TestSeriesPurchase.findOne({
+    razorpayOrderId: orderId,
+  });
+
+  if (seriesPurchase) {
+    if (
+      Number(payment.amount) !== toPaise(seriesPurchase.amount) ||
+      payment.currency !== seriesPurchase.currency
+    ) {
+      throw new ApiError(
+        400,
+        "Webhook payment amount does not match the test series purchase."
+      );
+    }
+
+    const validityDays = Math.max(
+      0,
+      Number(payment?.notes?.validityDays || 180)
+    );
+    await markSeriesPurchasePaid(seriesPurchase, payment.id, validityDays);
+    return { handled: true, type: "SERIES_PURCHASE" };
+  }
+
+  // C. RankPe Pass
   const subscription = await Subscription.findOne({
     razorpayOrderId: orderId,
   });
@@ -1150,18 +1439,13 @@ const processCapturedPayment = async (payment) => {
     ) {
       throw new ApiError(
         400,
-        "Webhook payment amount does not match the subscription."
+        "Webhook payment amount does not match the RankPe Pass."
       );
     }
 
-    const config = getSubscriptionConfig();
-    await activateSubscription(
-      subscription,
-      payment.id,
-      config.days
-    );
-
-    return { handled: true, type: "SUBSCRIPTION" };
+    const planConfig = resolvePassPlan(subscription.plan);
+    await activateSubscription(subscription, payment.id, planConfig.days);
+    return { handled: true, type: "RANKPE_PASS" };
   }
 
   return { handled: false };
@@ -1169,52 +1453,41 @@ const processCapturedPayment = async (payment) => {
 
 const processFailedPayment = async (payment) => {
   const orderId = payment?.order_id;
-
   if (!orderId) {
     return { handled: false };
   }
 
+  const reason =
+    payment?.error_description ||
+    payment?.error_reason ||
+    "Payment failed.";
+
   const testPurchase = await TestPurchase.findOneAndUpdate(
-    {
-      razorpayOrderId: orderId,
-      status: { $ne: "PAID" },
-    },
-    {
-      $set: {
-        status: "FAILED",
-        failureReason:
-          payment?.error_description ||
-          payment?.error_reason ||
-          "Payment failed.",
-      },
-    },
+    { razorpayOrderId: orderId, status: { $ne: "PAID" } },
+    { $set: { status: "FAILED", failureReason: reason } },
     { new: true }
   );
-
   if (testPurchase) {
     return { handled: true, type: "TEST_PURCHASE" };
   }
 
+  const seriesPurchase = await TestSeriesPurchase.findOneAndUpdate(
+    { razorpayOrderId: orderId, status: { $ne: "PAID" } },
+    { $set: { status: "FAILED", failureReason: reason } },
+    { new: true }
+  );
+  if (seriesPurchase) {
+    return { handled: true, type: "SERIES_PURCHASE" };
+  }
+
   const subscription = await Subscription.findOneAndUpdate(
-    {
-      razorpayOrderId: orderId,
-      status: { $ne: "ACTIVE" },
-    },
-    {
-      $set: {
-        status: "FAILED",
-        pendingKey: null,
-        failureReason:
-          payment?.error_description ||
-          payment?.error_reason ||
-          "Payment failed.",
-      },
-    },
+    { razorpayOrderId: orderId, status: { $ne: "ACTIVE" } },
+    { $set: { status: "FAILED", pendingKey: null, failureReason: reason } },
     { new: true }
   );
 
   return subscription
-    ? { handled: true, type: "SUBSCRIPTION" }
+    ? { handled: true, type: "RANKPE_PASS" }
     : { handled: false };
 };
 
@@ -1252,19 +1525,14 @@ const processRazorpayWebhook = async (
       status: "PROCESSING",
     });
   } catch (error) {
-    if (error?.code !== 11000) {
-      throw error;
-    }
+    if (error?.code !== 11000) throw error;
 
-    eventRecord = await PaymentWebhookEvent.findOne({
-      eventId,
-    });
+    eventRecord = await PaymentWebhookEvent.findOne({ eventId });
 
-    if (eventRecord?.status === "PROCESSED") {
-      return { duplicate: true };
-    }
-
-    if (eventRecord?.status === "PROCESSING") {
+    if (
+      eventRecord?.status === "PROCESSED" ||
+      eventRecord?.status === "PROCESSING"
+    ) {
       return { duplicate: true };
     }
 
@@ -1276,19 +1544,14 @@ const processRazorpayWebhook = async (
   try {
     let result = { handled: false };
 
-    if (
-      event === "payment.captured" ||
-      event === "order.paid"
-    ) {
+    if (event === "payment.captured" || event === "order.paid") {
       const payment =
         payload?.payment?.entity ||
         payload?.order?.entity?.payments?.[0];
 
       result = await processCapturedPayment(payment);
     } else if (event === "payment.failed") {
-      result = await processFailedPayment(
-        payload?.payment?.entity
-      );
+      result = await processFailedPayment(payload?.payment?.entity);
     }
 
     eventRecord.status = "PROCESSED";
@@ -1309,9 +1572,11 @@ module.exports = {
   createPaymentOrder,
   verifyPayment,
   hasPaidForTest,
+  createSeriesOrder,
+  verifySeriesPayment,
+  getPurchasedSeries,
   createSubscriptionOrder,
   verifySubscriptionPayment,
   getSubscriptionStatus,
   processRazorpayWebhook,
 };
-

@@ -1,0 +1,16 @@
+RankPe One-Time Payment Patch Setup
+====================================
+1. Add these environment variables in Render Dashboard (Environment):
+   FREE_TRIAL_DAYS=0
+   PASS_6M_PRICE=199
+   PASS_6M_DAYS=180
+   PASS_1Y_PRICE=299
+   PASS_1Y_DAYS=365
+
+2. Ensure server/models/TestSeries.js has these 3 fields in its schema:
+   isPaid: { type: Boolean, default: false, index: true },
+   price: { type: Number, default: 0, min: 0 },
+   validityDays: { type: Number, default: 180, min: 0 },
+
+3. In client/src/components/students/StudentSidebar.jsx (optional):
+   Rename the sidebar label "Subscription" -> "RankPe Pass".

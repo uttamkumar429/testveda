@@ -9,10 +9,11 @@ const subscriptionSchema = new mongoose.Schema(
       index: true,
     },
 
+    // One-time RankPe Pass tiers (MONTHLY retained only for legacy records)
     plan: {
       type: String,
-      enum: ["MONTHLY"],
-      default: "MONTHLY",
+      enum: ["PASS_6M", "PASS_1Y", "MONTHLY"],
+      default: "PASS_6M",
       required: true,
       index: true,
     },
