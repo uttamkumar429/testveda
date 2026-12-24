@@ -240,11 +240,22 @@ function SubscriptionPage() {
           amount: data.amount,
           currency: data.currency || "INR",
           name: "RankPe",
-          prefill: {
-            name: user?.fullName || user?.name || "",
-            email: user?.email || "",
-            contact: String(user?.phone || user?.mobile || "").replace(/[^0-9]/g, "").slice(-10),
-          },
+          prefill: (() => {
+            const rawContact =
+              data?.prefill?.contact ||
+              user?.phone ||
+              user?.mobile ||
+              "";
+            const digits = String(rawContact).replace(/[^0-9]/g, "").slice(-10);
+            const prefillObj = {
+              name: data?.prefill?.name || user?.fullName || user?.name || "",
+              email: data?.prefill?.email || user?.email || "",
+            };
+            if (digits.length === 10) {
+              prefillObj.contact = `+91${digits}`;
+            }
+            return prefillObj;
+          })(),
           description: data.planName || "RankPe One-Time Exam Pass",
           order_id: data.orderId,
           handler: async (paymentResponse) => {

@@ -1,5 +1,6 @@
 const asyncHandler = require("../middleware/asyncHandler");
 const { successResponse } = require("../utils/response");
+const User = require("../models/User");
 const {
   createPaymentOrder,
   verifyPayment,
@@ -12,11 +13,31 @@ const {
   processRazorpayWebhook,
 } = require("../services/payment.service");
 
+const buildCheckoutPrefill = async (userId) => {
+  const student = await User.findById(userId)
+    .select("fullName email phone")
+    .lean();
+
+  const digits = String(student?.phone || "")
+    .replace(/[^0-9]/g, "")
+    .slice(-10);
+
+  return {
+    name: student?.fullName || "",
+    email: student?.email || "",
+    contact: digits.length === 10 ? `+91${digits}` : "",
+  };
+};
+
 exports.createOrder = asyncHandler(async (req, res) => {
   const result = await createPaymentOrder(
     req.user._id,
     req.body.snapshotId
   );
+
+  const prefill = result.alreadyPaid
+    ? undefined
+    : await buildCheckoutPrefill(req.user._id);
 
   return successResponse(
     res,
@@ -24,7 +45,7 @@ exports.createOrder = asyncHandler(async (req, res) => {
     result.alreadyPaid
       ? "Test is already purchased."
       : "Payment order created successfully.",
-    result
+    prefill ? { ...result, prefill } : result
   );
 });
 
@@ -51,13 +72,17 @@ exports.createSeriesOrder = asyncHandler(async (req, res) => {
     req.body.testSeriesId
   );
 
+  const prefill = result.alreadyPaid
+    ? undefined
+    : await buildCheckoutPrefill(req.user._id);
+
   return successResponse(
     res,
     200,
     result.alreadyPaid
       ? "Test series is already purchased."
       : "Test series payment order created successfully.",
-    result
+    prefill ? { ...result, prefill } : result
   );
 });
 
@@ -95,11 +120,13 @@ exports.createSubscriptionOrder = asyncHandler(async (req, res) => {
     req.body?.plan || "PASS_6M"
   );
 
+  const prefill = await buildCheckoutPrefill(req.user._id);
+
   return successResponse(
     res,
     200,
     "RankPe Pass order created successfully.",
-    result
+    { ...result, prefill }
   );
 });
 

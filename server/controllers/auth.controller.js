@@ -14,9 +14,6 @@ const validateRegister = require("../validators/registerValidator");
 // ===============================
 // REGISTER
 // ===============================
- // ===============================
-// REGISTER
-// ===============================
 exports.register = async (req, res) => {
   try {
     const errors = validateRegister(req.body);
@@ -97,14 +94,14 @@ exports.register = async (req, res) => {
 // ===============================
 exports.login = async (req, res) => {
   try {
-  const {
-    emailOrPhone,
-    email,
-    phone,
-    password,
-  } = req.body;
+    const {
+      emailOrPhone,
+      email,
+      phone,
+      password,
+    } = req.body;
 
-  const loginId = emailOrPhone || email || phone;
+    const loginId = emailOrPhone || email || phone;
 
     // Required Validation
     if (!loginId || !password) {
@@ -136,7 +133,7 @@ exports.login = async (req, res) => {
 
     const user = authResult.user;
 
-    // 🔐 Unverified student → OTP verification required
+    // Unverified student -> OTP verification required
     if (user.role === "student" && !user.isVerified) {
       return res.status(200).json({
         success: true,
@@ -146,7 +143,7 @@ exports.login = async (req, res) => {
       });
     }
 
-    // ✅ Verified user → normal login
+    // Verified user -> normal login
     const token = generateToken(user._id, user.role);
 
     await User.findByIdAndUpdate(user._id, {
@@ -161,10 +158,11 @@ exports.login = async (req, res) => {
         id: user._id,
         userId: user.userId,
         fullName: user.fullName,
+        email: user.email || "",
+        phone: user.phone || "",
         role: user.role,
       },
     });
-
   } catch (error) {
     console.error(error);
 
@@ -235,7 +233,6 @@ exports.adminLogin = async (req, res) => {
         role: user.role,
       },
     });
-
   } catch (error) {
     console.error(error);
 
@@ -275,101 +272,65 @@ const validatePasswordStrength = (
 // =====================================
 // CHANGE PASSWORD
 // =====================================
+exports.changePassword = async (req, res) => {
+  try {
+    const {
+      currentPassword,
+      newPassword,
+    } = req.body;
 
-exports.changePassword =
-  async (req, res) => {
-    try {
-      const {
-        currentPassword,
-        newPassword,
-      } = req.body;
-
-      // ---------------------------------
-      // Required validation
-      // ---------------------------------
-
-      if (
-        !currentPassword ||
-        !newPassword
-      ) {
-        return res.status(400).json({
-          success: false,
-          message:
-            "Current password and new password are required.",
-        });
-      }
-
-      // ---------------------------------
-      // Type validation
-      // ---------------------------------
-
-      if (
-        typeof currentPassword !==
-          "string" ||
-        typeof newPassword !==
-          "string"
-      ) {
-        return res.status(400).json({
-          success: false,
-          message:
-            "Invalid password data.",
-        });
-      }
-
-      // ---------------------------------
-      // Password strength
-      // ---------------------------------
-
-      const passwordError =
-        validatePasswordStrength(
-          newPassword
-        );
-
-      if (passwordError) {
-        return res.status(400).json({
-          success: false,
-          message: passwordError,
-        });
-      }
-
-      // ---------------------------------
-      // Change password
-      // ---------------------------------
-
-      const result =
-        await changePasswordService(
-          req.user._id,
-          currentPassword,
-          newPassword
-        );
-
-      if (!result.success) {
-        return res.status(400).json({
-          success: false,
-          message: result.message,
-        });
-      }
-
-      return res.status(200).json({
-        success: true,
-        message:
-          "Password changed successfully.",
-      });
-
-    } catch (error) {
-      console.error(
-        "Change Password Error:",
-        error
-      );
-
-      return res.status(500).json({
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
         success: false,
-        message:
-          "Internal Server Error",
+        message: "Current password and new password are required.",
       });
     }
-  };
 
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid password data.",
+      });
+    }
+
+    const passwordError = validatePasswordStrength(newPassword);
+
+    if (passwordError) {
+      return res.status(400).json({
+        success: false,
+        message: passwordError,
+      });
+    }
+
+    const result = await changePasswordService(
+      req.user._id,
+      currentPassword,
+      newPassword
+    );
+
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        message: result.message,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully.",
+    });
+  } catch (error) {
+    console.error("Change Password Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
 
 // ===============================
 // GOOGLE 1-CLICK LOGIN / SIGNUP
@@ -385,7 +346,6 @@ exports.googleAuth = async (req, res) => {
       });
     }
 
-    // Verify Google ID Token with Google's official tokeninfo endpoint
     const verifyRes = await fetch(
       `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(
         credential
@@ -471,7 +431,6 @@ exports.googleAuth = async (req, res) => {
       try {
         user = await User.create(newUserPayload);
       } catch (createErr) {
-        // Auto-repair legacy non-sparse phone_1 unique index in MongoDB Atlas
         if (
           createErr?.code === 11000 &&
           String(createErr?.message || "").includes("phone_1")
@@ -497,7 +456,8 @@ exports.googleAuth = async (req, res) => {
         id: user._id,
         userId: user.userId,
         fullName: user.fullName,
-        email: user.email,
+        email: user.email || "",
+        phone: user.phone || "",
         role: user.role,
       },
     });
