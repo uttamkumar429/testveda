@@ -2,27 +2,31 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Mobile-first global safeguards */
+/* Global mobile ergonomics & zero horizontal overflow */
 html,
 body {
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
-  scroll-behavior: smooth;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-/* Reduced motion preference support */
-html.reduce-motion *,
-html.reduce-motion *::before,
-html.reduce-motion *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
-/* Safe-area bottom padding for mobile devices with home indicator */
-.pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+/* Smooth horizontal scroll for wide tables on desktop/tablets */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Prevent oversized images/SVGs from breaking mobile layouts */
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 /* Premium Toast */

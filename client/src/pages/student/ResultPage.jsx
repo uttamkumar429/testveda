@@ -7,9 +7,6 @@ import { fetchResult } from "../../redux/studentResult/resultThunk";
 import ResultSummary from "../../components/students/result/ResultSummary";
 import StatisticsCards from "../../components/students/result/StatisticsCards";
 import ResultActions from "../../components/students/result/ResultActions";
-import LossRadarSection from "../../components/students/result/LossRadarSection";
-import CutoffDivisionCard from "../../components/students/result/CutoffDivisionCard";
-import TelegramJoinBanner from "../../components/common/TelegramJoinBanner";
 
 function ResultPage() {
   const dispatch = useDispatch();
@@ -23,10 +20,7 @@ function ResultPage() {
 
   useEffect(() => {
     if (!attemptId) {
-      navigate("/student/dashboard", {
-        replace: true,
-      });
-
+      navigate("/student/dashboard", { replace: true });
       return;
     }
 
@@ -35,7 +29,7 @@ function ResultPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center p-4 text-sm font-medium text-slate-600 dark:text-slate-300">
         Loading Result...
       </div>
     );
@@ -43,25 +37,21 @@ function ResultPage() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
-
-          <h2 className="text-2xl font-bold text-red-600">
+      <div className="flex min-h-[50vh] items-center justify-center p-3 sm:p-6">
+        <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-5 text-center shadow-sm sm:p-8 dark:border-red-900/50 dark:bg-slate-900">
+          <h2 className="text-xl font-bold text-red-600 sm:text-2xl">
             Failed to Load Result
           </h2>
-
-          <p className="mt-3 text-slate-600">
+          <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300">
             {error}
           </p>
-
           <button
             type="button"
             onClick={() => dispatch(fetchResult(attemptId))}
-            className="mt-6 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 w-full rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
           >
             Retry
           </button>
-
         </div>
       </div>
     );
@@ -69,53 +59,44 @@ function ResultPage() {
 
   if (!result) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-
-          <h2 className="text-2xl font-bold text-slate-700">
+      <div className="flex min-h-[50vh] items-center justify-center p-3 sm:p-6">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-xl font-bold text-slate-800 sm:text-2xl dark:text-slate-100">
             Result Not Found
           </h2>
-
-          <p className="mt-3 text-slate-500">
+          <p className="mt-2.5 text-sm text-slate-500 dark:text-slate-400">
             The requested exam result could not be found.
           </p>
-
           <button
             type="button"
             onClick={() => navigate("/student/dashboard")}
-            className="mt-6 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
+            className="mt-5 w-full rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
           >
             Back to Dashboard
           </button>
-
         </div>
       </div>
     );
   }
-const {
-  examTitle,
-  subject,
-  targetExam,
-  obtainedMarks,
-  negativeMarksDeducted,
-  totalMarks,
-  percentage,
-  rank,
-  totalParticipants,
-  percentile,
-  correctAnswers,
-  wrongAnswers,
-  skippedAnswers,
-  timeTaken,
-  submittedAt,
-  status,
-  lossRadar,
-} = result;
+
+  const {
+    examTitle,
+    subject,
+    obtainedMarks,
+    negativeMarksDeducted,
+    totalMarks,
+    percentage,
+    correctAnswers,
+    wrongAnswers,
+    skippedAnswers,
+    timeTaken,
+    submittedAt,
+    status,
+  } = result;
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
-      <div className="mx-auto max-w-5xl space-y-8">
-
+    <div className="w-full px-0 py-1 sm:px-2 sm:py-3">
+      <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-6">
         <ResultSummary
           examTitle={examTitle}
           subject={subject}
@@ -123,9 +104,6 @@ const {
           negativeMarksDeducted={negativeMarksDeducted}
           totalMarks={totalMarks}
           percentage={percentage}
-          rank={rank}
-          totalParticipants={totalParticipants}
-          percentile={percentile}
           status={status}
         />
 
@@ -138,29 +116,10 @@ const {
           submittedAt={submittedAt}
         />
 
-        <CutoffDivisionCard
-          examTitle={examTitle}
-          targetExam={targetExam}
-          obtainedMarks={obtainedMarks}
-          totalMarks={totalMarks}
-          percentage={percentage}
-          lossRadar={lossRadar}
-        />
-
-        <LossRadarSection
-          lossRadar={lossRadar}
-          obtainedMarks={obtainedMarks}
-          totalMarks={totalMarks}
-          onFullReview={() => navigate(`/student/result/${attemptId}/review`)}
-          onOpenRevisionHub={() => navigate("/student/mistake-notebook")}
-        />
-
-        <TelegramJoinBanner targetExam={targetExam} variant="result" />
-
         <ResultActions
-        onBack={() => navigate("/student/dashboard")}
-        onReview={() => navigate(`/student/result/${attemptId}/review`)}
-        reviewEnabled={true}
+          onBack={() => navigate("/student/dashboard")}
+          onReview={() => navigate(`/student/result/${attemptId}/review`)}
+          reviewEnabled={true}
         />
       </div>
     </div>
