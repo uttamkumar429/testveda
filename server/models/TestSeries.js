@@ -64,6 +64,21 @@ const testSeriesSchema = new mongoose.Schema(
       maxlength: 40,
       default: "Exam Oriented",
     },
+    isPaid: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    price: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    validityDays: {
+      type: Number,
+      default: 180,
+      min: 0,
+    },
     isPublished: {
       type: Boolean,
       default: true,
@@ -83,5 +98,6 @@ const testSeriesSchema = new mongoose.Schema(
 );
 
 testSeriesSchema.index({ isPublished: 1, examCategory: 1, createdAt: -1 });
+testSeriesSchema.index({ "tests.snapshotId": 1 });
 
 module.exports = mongoose.model("TestSeries", testSeriesSchema);

@@ -181,6 +181,7 @@ const hasSeriesAccessForSnapshot = async (
   const matchingSeries = await TestSeries.findOne({
     _id: { $in: purchasedSeriesIds },
     $or: [
+      { "tests.snapshotId": { $in: candidateIds } },
       { tests: { $in: candidateIds } },
       { "tests.test": { $in: candidateIds } },
       { "tests.testId": { $in: candidateIds } },
