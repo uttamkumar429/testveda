@@ -17,6 +17,7 @@ import {
   Trophy,
 } from "lucide-react";
 import BrandLogo from "../components/common/BrandLogo";
+import RankPeFooter from "../components/common/RankPeFooter";
 
 const EXAM_TAGS = [
   "Class 10th & 12th Board",
@@ -108,6 +109,45 @@ const STEPS = [
   },
 ];
 
+const PRICING_PLANS = [
+  {
+    name: "Free Forever",
+    badge: "₹0",
+    subtitle: "Core exam practice for every student",
+    points: [
+      "Chapter-wise practice tests & PYQs",
+      "Daily Current Affairs & free study notes",
+      "Instant score, solutions & leaderboard",
+    ],
+    cta: "Start Free",
+    highlight: false,
+  },
+  {
+    name: "Board Exam Pass",
+    badge: "₹99 / 6M • ₹149 / 1Y",
+    subtitle: "Class 10th & 12th Board full access",
+    points: [
+      "All premium Board Mock Tests & Test Series",
+      "Bilingual Hindi & English model papers",
+      "One-time UPI payment • Zero auto-debit",
+    ],
+    cta: "Unlock Board Pass",
+    highlight: true,
+  },
+  {
+    name: "Govt Exam Pass",
+    badge: "₹199 / 6M • ₹299 / 1Y",
+    subtitle: "SSC, Railway, Bihar Daroga & Banking",
+    points: [
+      "All premium Govt Mock Tests & Test Series",
+      "Full CBT negative-marking exam sets",
+      "One-time UPI payment • Zero auto-debit",
+    ],
+    cta: "Unlock Govt Pass",
+    highlight: false,
+  },
+];
+
 function LandingPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
 
@@ -131,6 +171,9 @@ function LandingPage() {
             </a>
             <a href="#features" className="transition hover:text-blue-600">
               Features
+            </a>
+            <a href="#pricing" className="transition hover:text-blue-600">
+              Pricing
             </a>
             <a href="#how-it-works" className="transition hover:text-blue-600">
               How It Works
@@ -329,6 +372,66 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* Compact Transparent One-Time Pricing Section */}
+      <section id="pricing" className="border-y border-slate-100 bg-white py-10 sm:py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
+              Simple One-Time Pricing
+            </p>
+            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+              Start Free — Upgrade Only When You Want Full Mock Series
+            </h2>
+            <p className="mt-1.5 text-xs font-medium text-slate-600 sm:text-sm">
+              100% one-time UPI / card payments via Razorpay. No monthly subscription or auto-debit.
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {PRICING_PLANS.map((plan) => (
+              <div
+                key={plan.name}
+                className={`flex flex-col justify-between rounded-2xl border p-5 ${
+                  plan.highlight
+                    ? "border-blue-500 bg-blue-50/40 shadow-sm"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-bold text-slate-900">{plan.name}</h3>
+                    <span className="rounded-lg bg-blue-600/10 px-2.5 py-1 text-xs font-extrabold text-blue-700">
+                      {plan.badge}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">{plan.subtitle}</p>
+                  <ul className="mt-4 space-y-2 text-xs text-slate-700 sm:text-sm">
+                    {plan.points.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2">
+                        <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-600" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <Link
+                  to={isAuthenticated && user ? "/student/subscription" : "/register"}
+                  className={`mt-5 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
+                    plan.highlight
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
+                      : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  }`}
+                >
+                  {plan.cta}
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Compact Horizontal 3-Step Flow */}
       <section id="how-it-works" className="py-10 sm:py-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -399,26 +502,8 @@ function LandingPage() {
         </div>
       </section>
 
-      {/* Compact Footer */}
-      <footer className="border-t border-slate-200 bg-slate-50 py-5">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-sm">
-          <BrandLogo size="sm" />
-          <div className="flex items-center gap-5">
-            <Link to="/login" className="hover:text-blue-600">
-              Login
-            </Link>
-            <Link to="/register" className="hover:text-blue-600">
-              Register
-            </Link>
-            <Link to="/forgot-password" className="hover:text-blue-600">
-              Forgot Password
-            </Link>
-          </div>
-          <p className="text-xs text-slate-400">
-            © {new Date().getFullYear()} RankPe. All rights reserved.
-          </p>
-        </div>
-      </footer>
+      {/* RankPe Legal & Quick Links Footer */}
+      <RankPeFooter />
     </div>
   );
 }

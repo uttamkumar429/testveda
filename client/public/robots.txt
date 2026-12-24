@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /student/
 
-Sitemap: https://student-class-test-system-1.onrender.com/sitemap.xml
+Sitemap: https://rankpe.in/sitemap.xml

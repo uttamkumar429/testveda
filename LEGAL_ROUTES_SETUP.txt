@@ -1,0 +1,21 @@
+RankPe Legal Pages & Footer — 2-Minute Wiring Guide
+====================================================
+1. Update client/src/constants/legalConfig.js with your exact active support email
+   and full address (must match your Razorpay KYC address).
+
+2. In client/src/routes/AppRoutes.jsx, add these 4 imports at the top:
+   import PrivacyPolicyPage from "../pages/legal/PrivacyPolicyPage";
+   import TermsPage from "../pages/legal/TermsPage";
+   import RefundPolicyPage from "../pages/legal/RefundPolicyPage";
+   import ContactUsPage from "../pages/legal/ContactUsPage";
+
+   And add these 4 public routes inside <Routes>:
+   <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+   <Route path="/terms" element={<TermsPage />} />
+   <Route path="/refund-policy" element={<RefundPolicyPage />} />
+   <Route path="/contact" element={<ContactUsPage />} />
+
+3. In your Home / Landing Page component (at the very bottom):
+   import RankPeFooter from "../components/common/RankPeFooter";
+   ...
+   <RankPeFooter />
