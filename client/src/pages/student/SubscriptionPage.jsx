@@ -144,7 +144,8 @@ const CATEGORY_META = {
 
 function SubscriptionPage() {
   const navigate = useNavigate();
-  const targetExam = useSelector((state) => state.auth?.user?.targetExam || "");
+  const user = useSelector((state) => state.auth?.user || null);
+  const targetExam = user?.targetExam || "";
 
   const [activeTab, setActiveTab] = useState(() =>
     isBoardTarget(targetExam) ? "BOARD" : "GOVT"
@@ -239,6 +240,11 @@ function SubscriptionPage() {
           amount: data.amount,
           currency: data.currency || "INR",
           name: "RankPe",
+          prefill: {
+            name: user?.fullName || user?.name || "",
+            email: user?.email || "",
+            contact: String(user?.phone || user?.mobile || "").replace(/[^0-9]/g, "").slice(-10),
+          },
           description: data.planName || "RankPe One-Time Exam Pass",
           order_id: data.orderId,
           handler: async (paymentResponse) => {
