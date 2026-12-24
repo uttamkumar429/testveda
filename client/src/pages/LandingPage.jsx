@@ -4,16 +4,18 @@ import {
   ArrowRight,
   Award,
   BarChart3,
+  BookmarkCheck,
   BookOpen,
   CheckCircle2,
   FileText,
   Globe,
-  Headphones,
-  Mail,
   MessageCircle,
-  Phone,
+  Newspaper,
+  NotebookPen,
   ShieldCheck,
+  Sparkles,
   Timer,
+  Trophy,
 } from "lucide-react";
 import BrandLogo from "../components/common/BrandLogo";
 import { LEGAL_CONFIG } from "../constants/legalConfig";
@@ -26,57 +28,65 @@ const EXAM_TAGS = [
   "Banking & Teaching",
 ];
 
+const SPECIAL_FEATURES = [
+  {
+    icon: NotebookPen,
+    title: "Mistake Notebook",
+    description:
+      "Every wrong answer is saved automatically so you can revise weak questions directly before exam day.",
+    tone: "bg-rose-500/10 text-rose-700 border-rose-200",
+  },
+  {
+    icon: BookmarkCheck,
+    title: "Saved Questions",
+    description:
+      "Bookmark tricky or important questions during practice and review them anytime in one place.",
+    tone: "bg-amber-500/10 text-amber-700 border-amber-200",
+  },
+  {
+    icon: Newspaper,
+    title: "Daily Current Affairs",
+    description:
+      "Stay updated with concise, exam-focused daily current affairs right inside your student portal.",
+    tone: "bg-sky-500/10 text-sky-700 border-sky-200",
+  },
+  {
+    icon: Trophy,
+    title: "Live Leaderboard",
+    description:
+      "Compare your score, accuracy, and speed with other serious students after every test attempt.",
+    tone: "bg-emerald-500/10 text-emerald-700 border-emerald-200",
+  },
+];
+
 const PLATFORM_FEATURES = [
   {
     icon: Timer,
     title: "Real CBT Mock Tests",
     description:
       "Timed online tests with Hindi & English switch, question palette, and negative marking just like real exams.",
-    tone: "bg-blue-500/15 text-blue-700 border-blue-200",
+    tone: "bg-blue-500/10 text-blue-700 border-blue-200",
   },
   {
     icon: FileText,
     title: "PYQs & Study Notes",
     description:
       "Attempt Previous Year Questions as interactive quizzes or read clean PDF papers and chapter notes.",
-    tone: "bg-amber-500/15 text-amber-700 border-amber-200",
+    tone: "bg-indigo-500/10 text-indigo-700 border-indigo-200",
   },
   {
     icon: BookOpen,
-    title: "Exam-Focused Practice",
+    title: "Chapter-Wise Tests",
     description:
-      "Select your target exam once — your dashboard shows only relevant tests, daily current affairs, and materials.",
-    tone: "bg-emerald-500/15 text-emerald-700 border-emerald-200",
+      "Build concepts topic-by-topic with chapter tests and structured Test Series tailored to your exam.",
+    tone: "bg-violet-500/10 text-violet-700 border-violet-200",
   },
   {
     icon: Award,
-    title: "Instant Rank & Solutions",
+    title: "Anti-Cheat Exam Mode",
     description:
-      "Get immediate score, accuracy, live leaderboard rank, and clear solutions right after submitting any test.",
-    tone: "bg-indigo-500/15 text-indigo-700 border-indigo-200",
-  },
-];
-
-const POLICY_LINKS = [
-  {
-    label: "Privacy Policy",
-    to: "/privacy-policy",
-    desc: "How student data stays safe",
-  },
-  {
-    label: "Terms & Conditions",
-    to: "/terms",
-    desc: "Platform usage rules",
-  },
-  {
-    label: "Refund Policy",
-    to: "/refund-policy",
-    desc: "One-time payment & refund rules",
-  },
-  {
-    label: "Contact & Grievance",
-    to: "/contact",
-    desc: "Reach support quickly",
+      "Fullscreen lock, tab-switch alerts, and instant automated evaluation built for fair serious practice.",
+    tone: "bg-teal-500/10 text-teal-700 border-teal-200",
   },
 ];
 
@@ -100,14 +110,14 @@ function LandingPage() {
           </Link>
 
           <nav className="hidden items-center gap-6 text-sm font-medium text-slate-200 md:flex">
+            <a href="#special" className="transition hover:text-white">
+              What&apos;s Special
+            </a>
             <a href="#about" className="transition hover:text-white">
-              About RankPe
+              Features
             </a>
-            <a href="#support" className="transition hover:text-white">
-              Support &amp; Channels
-            </a>
-            <a href="#policies" className="transition hover:text-white">
-              Privacy &amp; Policies
+            <a href="#telegram" className="transition hover:text-white">
+              Telegram
             </a>
           </nav>
 
@@ -182,11 +192,11 @@ function LandingPage() {
                 )}
 
                 <a
-                  href="#support"
+                  href="#special"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
                 >
-                  <Headphones size={16} />
-                  Help &amp; Support
+                  <Sparkles size={16} />
+                  What&apos;s Special
                 </a>
               </div>
 
@@ -231,140 +241,115 @@ function LandingPage() {
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <ShieldCheck size={17} className="mt-0.5 shrink-0 text-emerald-300" />
+                    <NotebookPen size={17} className="mt-0.5 shrink-0 text-rose-300" />
                     <span>
-                      <strong>Clean, Distraction-Free UI</strong> built for
-                      focused daily practice.
+                      <strong>Mistake Notebook &amp; Bookmarks</strong> for
+                      smart last-minute revision.
                     </span>
                   </li>
                 </ul>
-
-                {/* Quick Policy Shortcut Inside Hero Card */}
-                <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-3.5 text-xs text-slate-300">
-                  <Link to="/privacy-policy" className="underline-offset-2 hover:text-white hover:underline">
-                    Privacy Policy
-                  </Link>
-                  <Link to="/terms" className="underline-offset-2 hover:text-white hover:underline">
-                    Terms
-                  </Link>
-                  <Link to="/refund-policy" className="underline-offset-2 hover:text-white hover:underline">
-                    Refund Policy
-                  </Link>
-                  <Link to="/contact" className="underline-offset-2 hover:text-white hover:underline">
-                    Contact
-                  </Link>
-                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Quick Support, Official Channels & Policies Hub — Prominent & High Up */}
-        <section
-          id="support"
-          className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-12"
-        >
-          {/* Support & Official Telegram Channels */}
-          <div className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm lg:col-span-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <Headphones size={18} className="text-blue-600" />
-                Support &amp; Official Channels
-              </h2>
-              <Link
-                to="/contact"
-                className="text-xs font-semibold text-blue-600 hover:underline"
-              >
-                Open Contact Page →
-              </Link>
+        {/* What Makes RankPe Special + Official Telegram Channels */}
+        <section id="special" className="mt-6">
+          <div className="rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm sm:p-7">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-blue-600">
+                  <Sparkles size={13} />
+                  Extra Inside RankPe
+                </p>
+                <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                  What Makes RankPe Special for Students
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Beyond regular mock tests, built-in tools help you fix weak
+                  topics and stay exam-ready every day.
+                </p>
+              </div>
             </div>
-            <p className="mt-1 text-xs text-slate-600">
-              Facing any issue with login, tests, or payments? Reach out
-              directly or join our official Telegram channels.
-            </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <a
-                href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50/70"
-              >
-                <Mail size={15} className="shrink-0 text-blue-600" />
-                <span className="truncate">{LEGAL_CONFIG.supportEmail}</span>
-              </a>
-              <a
-                href={`tel:${LEGAL_CONFIG.supportPhone.replace(/\s+/g, "")}`}
-                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-emerald-300 hover:bg-emerald-50/70"
-              >
-                <Phone size={15} className="shrink-0 text-emerald-600" />
-                <span>{LEGAL_CONFIG.supportPhone}</span>
-              </a>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {SPECIAL_FEATURES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-slate-200/90 bg-slate-50/80 p-5 transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-white hover:shadow-md"
+                  >
+                    <div
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${item.tone}`}
+                    >
+                      <Icon size={20} />
+                    </div>
+                    <h3 className="mt-3.5 text-sm font-bold text-slate-900">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                      {item.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Clean Official Telegram Channels Strip */}
+            <div
+              id="telegram"
+              className="mt-5 grid grid-cols-1 gap-3 border-t border-slate-200/80 pt-5 sm:grid-cols-2"
+            >
               <a
                 href={LEGAL_CONFIG.telegramBoard}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs font-semibold text-sky-900 transition hover:bg-sky-100"
+                className="flex items-center justify-between rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3.5 text-sm font-semibold text-sky-900 transition hover:bg-sky-100"
               >
-                <span className="flex items-center gap-2">
-                  <MessageCircle size={15} className="text-sky-600" />
-                  Bihar Board Telegram
+                <span className="flex items-center gap-2.5">
+                  <MessageCircle size={18} className="text-sky-600" />
+                  <span>
+                    <span className="block font-bold">Bihar Board Telegram</span>
+                    <span className="block text-xs font-normal text-sky-700">
+                      Daily Class 10th &amp; 12th tests &amp; updates
+                    </span>
+                  </span>
                 </span>
-                <span className="text-[11px] font-bold text-sky-700">@RankPeBoard</span>
+                <span className="rounded-lg bg-white/80 px-2.5 py-1 text-xs font-bold text-sky-700">
+                  @RankPeBoard
+                </span>
               </a>
+
               <a
                 href={LEGAL_CONFIG.telegramGovt}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
+                className="flex items-center justify-between rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3.5 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-100"
               >
-                <span className="flex items-center gap-2">
-                  <MessageCircle size={15} className="text-indigo-600" />
-                  Govt Exams Telegram
+                <span className="flex items-center gap-2.5">
+                  <MessageCircle size={18} className="text-indigo-600" />
+                  <span>
+                    <span className="block font-bold">Govt Exams Telegram</span>
+                    <span className="block text-xs font-normal text-indigo-700">
+                      Daily SSC, Railway &amp; Bihar Daroga practice
+                    </span>
+                  </span>
                 </span>
-                <span className="text-[11px] font-bold text-indigo-700">@RankPeIn</span>
+                <span className="rounded-lg bg-white/80 px-2.5 py-1 text-xs font-bold text-indigo-700">
+                  @RankPeIn
+                </span>
               </a>
-            </div>
-          </div>
-
-          {/* Privacy & Platform Policies */}
-          <div
-            id="policies"
-            className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm lg:col-span-6"
-          >
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <ShieldCheck size={18} className="text-emerald-600" />
-              Privacy &amp; Platform Policies
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Read how RankPe protects student data, handles support, and
-              manages platform policies.
-            </p>
-
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {POLICY_LINKS.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="group flex flex-col rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition hover:border-blue-300 hover:bg-blue-50/70"
-                >
-                  <span className="flex items-center justify-between text-xs font-bold text-slate-900 group-hover:text-blue-700">
-                    {item.label}
-                    <ArrowRight size={13} className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
-                  </span>
-                  <span className="mt-0.5 text-[11px] text-slate-500">
-                    {item.desc}
-                  </span>
-                </Link>
-              ))}
             </div>
           </div>
         </section>
 
-        {/* Systematic 4-Card Section — What RankPe Does */}
+        {/* Systematic 4-Card Section — Core Exam Features */}
         <section id="about" className="mt-6">
           <div className="rounded-3xl border border-slate-200 bg-white/85 p-6 shadow-sm sm:p-7">
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
-                How RankPe Helps You
+                Core Platform Features
               </p>
               <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
                 Built Strictly for Exam Practice — Nothing Extra
@@ -402,7 +387,7 @@ function LandingPage() {
         </section>
       </main>
 
-      {/* Minimal Consistent Footer */}
+      {/* Minimal Consistent Footer with Legal & Support Links */}
       <footer className="mt-4 border-t border-slate-300/70 bg-[#0f172a] py-4 text-slate-300">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs sm:flex-row sm:px-6">
           <p className="font-medium text-slate-200">
