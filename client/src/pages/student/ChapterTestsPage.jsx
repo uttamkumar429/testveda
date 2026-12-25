@@ -30,7 +30,7 @@ function ChapterTestsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedSubject, setSelectedSubject] = useState("All");
   const [search, setSearch] = useState("");
-  const [questionLimit, setQuestionLimit] = useState(10);
+  const [questionLimit, setQuestionLimit] = useState(25);
   const [language, setLanguage] = useState("english");
 
   // Practice Arena state
@@ -452,6 +452,9 @@ function ChapterTestsPage() {
               <option value={15} className="text-slate-900">15 Questions</option>
               <option value={20} className="text-slate-900">20 Questions</option>
               <option value={25} className="text-slate-900">25 Questions</option>
+              <option value={30} className="text-slate-900">30 Questions</option>
+              <option value={40} className="text-slate-900">40 Questions</option>
+              <option value={50} className="text-slate-900">50 Questions</option>
             </select>
 
             <button
