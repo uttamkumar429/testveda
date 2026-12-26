@@ -83,7 +83,6 @@ function MockTestsPage() {
   const loading = useSelector(selectExamLoading);
 
   const [lengthFilter, setLengthFilter] = useState("ALL");
-  const [priceFilter, setPriceFilter] = useState("ALL"); // ALL | FREE | PAID
   const [search, setSearch] = useState("");
   const [paymentExamId, setPaymentExamId] = useState(null);
 
@@ -96,42 +95,33 @@ function MockTestsPage() {
 
   const preferredExam = profile?.preferredExam || "";
 
-  const MOCK_ONLY_TYPES = useMemo(
-    () => new Set(["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL"]),
-    []
-  );
-
-  const mockExams = useMemo(
-    () =>
-      exams.filter((e) =>
-        MOCK_ONLY_TYPES.has(e.mockType || "FULL_LENGTH")
-      ),
-    [exams, MOCK_ONLY_TYPES]
+  // Paid tests live exclusively in Test Series; Mock Tests shows FREE mocks only.
+  const freeMocks = useMemo(
+    () => exams.filter((exam) => !exam.isPaid),
+    [exams]
   );
 
   const counts = useMemo(() => {
-    const c = { ALL: mockExams.length, FULL_LENGTH: 0, HALF_LENGTH: 0, SECTIONAL: 0 };
-    mockExams.forEach((e) => {
+    const c = { ALL: freeMocks.length, FULL_LENGTH: 0, HALF_LENGTH: 0, SECTIONAL: 0 };
+    freeMocks.forEach((e) => {
       const mt = e.mockType || "FULL_LENGTH";
       if (mt in c) c[mt] += 1;
     });
     return c;
-  }, [mockExams]);
+  }, [freeMocks]);
 
   const filteredMocks = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return mockExams.filter((exam) => {
+    return freeMocks.filter((exam) => {
       const mt = exam.mockType || "FULL_LENGTH";
       if (lengthFilter !== "ALL" && mt !== lengthFilter) return false;
-      if (priceFilter === "FREE" && exam.isPaid) return false;
-      if (priceFilter === "PAID" && !exam.isPaid) return false;
       if (q) {
         const hay = `${exam.title} ${exam.subject} ${exam.targetExam || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [mockExams, lengthFilter, priceFilter, search]);
+  }, [freeMocks, lengthFilter, search]);
 
   const handleStartOrUnlock = async (exam) => {
     if (!exam?._id) return;
@@ -189,7 +179,7 @@ function MockTestsPage() {
           key: data.keyId,
           amount: data.amount,
           currency: data.currency || "INR",
-          name: "RankPe",
+          name: "TestVeda",
           description: exam.title,
           order_id: data.orderId,
           handler: async (paymentResponse) => {
@@ -244,7 +234,7 @@ function MockTestsPage() {
             </div>
             <h1 className="text-2xl font-bold sm:text-3xl">Mock Tests</h1>
             <p className="max-w-xl text-sm text-blue-100 sm:text-base">
-              Practice exam-oriented Full Length and Half Length mock tests — choose Free mocks or unlock Paid Pro mocks instantly.
+              Practice 100% free exam-oriented Full Length, Half Length and Sectional mock tests — or explore exclusive paid bundles in Test Series.
             </p>
           </div>
 
@@ -296,27 +286,16 @@ function MockTestsPage() {
       {/* Filter Row: Access (Free / Paid) + Target Exam */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Access:
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            100% Free Mock Tests
           </span>
-          {[
-            { id: "ALL", label: "All" },
-            { id: "FREE", label: "Free Only" },
-            { id: "PAID", label: "Paid / Pro" },
-          ].map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPriceFilter(p.id)}
-              className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
-                priceFilter === p.id
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => navigate("/student/test-series")}
+            className="rounded-full bg-slate-100 px-3.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
+          >
+            Paid Tests → Test Series
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
