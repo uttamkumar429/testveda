@@ -82,6 +82,35 @@ const MOCK_TYPE_META = {
   },
 };
 
+
+const ALLOWED_MOCK_TYPES = new Set(["FULL_LENGTH", "HALF_LENGTH", "SECTIONAL"]);
+
+const SUBJECT_DISPLAY_ORDER = [
+  "Mathematics",
+  "Hindi",
+  "Sanskrit",
+  "Social Science",
+  "Science",
+  "English",
+];
+
+const normalizeSubjectName = (raw = "") => {
+  const s = String(raw || "").trim();
+  const low = s.toLowerCase();
+  if (low === "math" || low === "maths" || low === "mathematics") {
+    return "Mathematics";
+  }
+  return s;
+};
+
+const isMixedExam = (exam = {}) => {
+  const mt = String(exam.mockType || "FULL_LENGTH").toUpperCase();
+  if (!ALLOWED_MOCK_TYPES.has(mt)) return true;
+  const subj = String(exam.subject || "").toLowerCase();
+  const title = String(exam.title || "").toLowerCase();
+  return subj.startsWith("mixed") || /mix(ed)?\s*test/.test(title);
+};
+
 function MockTestsPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -117,6 +146,7 @@ function MockTestsPage() {
     () =>
       exams.filter((exam) => {
         if (exam.isPaid) return false;
+        if (isMixedExam(exam)) return false;
         if (showStreamFilter) {
           return matchesBsebStream(
             selectedStream,
@@ -133,16 +163,23 @@ function MockTestsPage() {
   const subjectOptions = useMemo(() => {
     const uniq = new Set();
     freeMocks.forEach((e) => {
-      const s = String(e.subject || "").trim();
+      const s = normalizeSubjectName(e.subject);
       if (s) uniq.add(s);
     });
-    return Array.from(uniq).sort((a, b) => a.localeCompare(b));
+    return Array.from(uniq).sort((a, b) => {
+      const ia = SUBJECT_DISPLAY_ORDER.indexOf(a);
+      const ib = SUBJECT_DISPLAY_ORDER.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
   }, [freeMocks]);
 
   const subjectScopedMocks = useMemo(() => {
     if (selectedSubject === "All") return freeMocks;
     return freeMocks.filter(
-      (exam) => String(exam.subject || "").trim() === selectedSubject
+      (exam) => normalizeSubjectName(exam.subject) === selectedSubject
     );
   }, [freeMocks, selectedSubject]);
 
