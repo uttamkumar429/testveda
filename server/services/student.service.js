@@ -364,9 +364,27 @@ const getAvailableExams = async (studentId) => {
   // 5. Add Exam Status
   // ----------------------------------------
 
-const accessStatus = await getStudentAccessStatus(studentId);
+const TestSeriesModel =
+  mongoose.models.TestSeries || require("../models/TestSeries");
+
+const [accessStatus, publishedSeries] = await Promise.all([
+  getStudentAccessStatus(studentId),
+  TestSeriesModel.find({ isPublished: true })
+    .select("tests.snapshotId")
+    .lean(),
+]);
+
+const seriesSnapshotSet = new Set();
+for (const s of publishedSeries || []) {
+  for (const t of s.tests || []) {
+    if (t?.snapshotId) {
+      seriesSnapshotSet.add(String(t.snapshotId));
+    }
+  }
+}
 
 const examsWithAccess = exams.map((exam) => {
+  const inTestSeries = seriesSnapshotSet.has(String(exam._id));
   const isFree = !exam.isPaid;
 
   const isPurchased =
@@ -375,6 +393,8 @@ const examsWithAccess = exams.map((exam) => {
 
   return {
     ...exam,
+
+    inTestSeries,
 
     status:
       exam.startTime <= now

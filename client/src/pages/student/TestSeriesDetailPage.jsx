@@ -12,12 +12,15 @@ import {
   Trophy,
   Globe,
   CalendarClock,
+  Crown,
+  Sparkles,
 } from "lucide-react";
 import testSeriesService from "../../services/testSeriesService";
 
 const TYPE_FILTERS = [
   "All",
   "Full Length",
+  "Subject Wise",
   "Sectional",
   "Previous Year",
   "Mini Mock",
@@ -46,6 +49,17 @@ function TestSeriesDetailPage() {
     loadDetail();
   }, [id]);
 
+  const availableFilters = useMemo(() => {
+    if (!series?.tests) return ["All"];
+    return TYPE_FILTERS.filter((f) => {
+      if (f === "All") return true;
+      if (f === "Free Only") {
+        return series.tests.some((t) => !t.exam.isPaid);
+      }
+      return series.tests.some((t) => t.testType === f);
+    });
+  }, [series]);
+
   const filteredTests = useMemo(() => {
     if (!series?.tests) return [];
     if (typeFilter === "All") return series.tests;
@@ -54,6 +68,11 @@ function TestSeriesDetailPage() {
     }
     return series.tests.filter((t) => t.testType === typeFilter);
   }, [series, typeFilter]);
+
+  const passLabel =
+    series?.requiredCategory === "BOARD"
+      ? "RankPe Board Pass"
+      : "RankPe Govt Exam Pass";
 
   const handleAction = (item) => {
     const { exam, isAttempted, attemptId } = item;
@@ -74,8 +93,8 @@ function TestSeriesDetailPage() {
     }
 
     if (exam.isPaid && !exam.isPurchased) {
-      toast.info("Unlock this paid test from Available Exams or Subscription.");
-      navigate("/student/exams");
+      toast.info(`Unlock all tests in this series with ${passLabel}.`);
+      navigate("/student/subscription");
       return;
     }
 
@@ -111,6 +130,8 @@ function TestSeriesDetailPage() {
     );
   }
 
+  const showPassBanner = series.isPaid && !series.hasPassAccess;
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <button
@@ -131,6 +152,15 @@ function TestSeriesDetailPage() {
           <span className="rounded-lg bg-amber-400/20 px-3 py-1 text-xs font-semibold text-amber-300">
             {series.badge}
           </span>
+          {series.isPaid ? (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/25 px-2.5 py-1 text-xs font-semibold text-amber-200">
+              <Crown size={12} /> {passLabel}
+            </span>
+          ) : (
+            <span className="rounded-lg bg-emerald-500/25 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+              100% Free Series
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs text-blue-100">
             <Globe size={12} /> {series.language}
           </span>
@@ -149,7 +179,7 @@ function TestSeriesDetailPage() {
             <p className="mt-0.5 text-xl font-bold">{series.totalTests}</p>
           </div>
           <div className="rounded-xl bg-white/10 p-3">
-            <p className="text-xs text-blue-200">Free Tests</p>
+            <p className="text-xs text-blue-200">Free Demo Tests</p>
             <p className="mt-0.5 text-xl font-bold">{series.freeTestsCount}</p>
           </div>
           <div className="rounded-xl bg-white/10 p-3">
@@ -163,25 +193,49 @@ function TestSeriesDetailPage() {
             </p>
           </div>
         </div>
+
+        {showPassBanner && (
+          <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-2.5">
+              <Sparkles size={18} className="mt-0.5 shrink-0 text-amber-300" />
+              <p className="text-xs text-amber-100 sm:text-sm">
+                <strong className="text-white">Mock #1 is Free Demo!</strong>{" "}
+                Try it first, then unlock all remaining tests across every{" "}
+                {series.requiredCategory === "BOARD" ? "Board" : "Govt Exam"}{" "}
+                series with one {passLabel}.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/student/subscription")}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300"
+            >
+              <Crown size={14} />
+              <span>Unlock Pass</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Type Filter Pills */}
-      <div className="flex flex-wrap gap-2">
-        {TYPE_FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setTypeFilter(f)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
-              typeFilter === f
-                ? "bg-blue-600 text-white shadow-xs"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
+      {availableFilters.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {availableFilters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setTypeFilter(f)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                typeFilter === f
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Mock Tests List */}
       {filteredTests.length === 0 ? (
@@ -191,7 +245,7 @@ function TestSeriesDetailPage() {
       ) : (
         <div className="space-y-3.5">
           {filteredTests.map((item, idx) => {
-            const { exam, isAttempted } = item;
+            const { exam, isAttempted, isFreeDemo } = item;
             const isLocked = exam.isPaid && !exam.isPurchased && !isAttempted;
 
             return (
@@ -209,11 +263,11 @@ function TestSeriesDetailPage() {
                     </span>
                     {!exam.isPaid ? (
                       <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                        FREE
+                        {isFreeDemo ? "FREE DEMO" : "FREE"}
                       </span>
                     ) : (
                       <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                        {exam.isPurchased ? "UNLOCKED" : `₹${exam.price}`}
+                        {exam.isPurchased ? "UNLOCKED" : "PASS LOCKED"}
                       </span>
                     )}
                     {isAttempted && (
@@ -279,7 +333,7 @@ function TestSeriesDetailPage() {
                       className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600 sm:w-auto"
                     >
                       <Lock size={15} />
-                      <span>Unlock Test</span>
+                      <span>Unlock with Pass</span>
                     </button>
                   ) : (
                     <button
@@ -288,7 +342,7 @@ function TestSeriesDetailPage() {
                       className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
                     >
                       <PlayCircle size={16} />
-                      <span>Start Mock Test</span>
+                      <span>{isFreeDemo ? "Start Free Demo" : "Start Mock Test"}</span>
                     </button>
                   )}
                 </div>

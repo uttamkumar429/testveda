@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Layers,
@@ -10,12 +10,19 @@ import {
   ArrowUp,
   ArrowDown,
   X,
+  Crown,
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import testSeriesService from "../../services/testSeriesService";
 import { EXAM_PREFERENCE_GROUPS } from "../../constants/examPreferences";
 
-const TEST_TYPES = ["Full Length", "Sectional", "Previous Year", "Mini Mock"];
+const TEST_TYPES = [
+  "Full Length",
+  "Subject Wise",
+  "Sectional",
+  "Previous Year",
+  "Mini Mock",
+];
 
 const INITIAL_FORM = {
   title: "",
@@ -24,6 +31,7 @@ const INITIAL_FORM = {
   language: "Hindi & English",
   level: "Exam Level",
   badge: "Exam Oriented",
+  isPaid: true,
   isPublished: true,
   tests: [],
 };
@@ -31,6 +39,7 @@ const INITIAL_FORM = {
 function AdminTestSeries() {
   const [seriesList, setSeriesList] = useState([]);
   const [snapshots, setSnapshots] = useState([]);
+  const [usedBySeries, setUsedBySeries] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -44,6 +53,7 @@ function AdminTestSeries() {
       const data = await testSeriesService.adminGetAllSeries();
       setSeriesList(data.items || []);
       setSnapshots(data.availableSnapshots || []);
+      setUsedBySeries(data.usedBySeries || {});
     } catch {
       toast.error("Failed to load test series.");
     } finally {
@@ -54,6 +64,18 @@ function AdminTestSeries() {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Prevent attaching a test already used in another series or already in this form
+  const selectableSnapshots = useMemo(() => {
+    const currentFormIds = new Set(form.tests.map((t) => String(t.snapshotId)));
+    return snapshots.filter((snap) => {
+      const sid = String(snap._id);
+      if (currentFormIds.has(sid)) return false;
+      const used = usedBySeries[sid];
+      if (used && used.seriesId !== editingId) return false;
+      return true;
+    });
+  }, [snapshots, form.tests, usedBySeries, editingId]);
 
   const handleAddTest = () => {
     if (!selectedSnapId) {
@@ -73,7 +95,7 @@ function AdminTestSeries() {
         {
           snapshotId: selectedSnapId,
           order: nextOrder,
-          label: `Full Mock #${nextOrder}`,
+          label: `Mock ${String(nextOrder).padStart(2, "0")}`,
           testType: "Full Length",
           _title: snap?.title || "Mock Test",
         },
@@ -122,13 +144,14 @@ function AdminTestSeries() {
       language: series.language || "Hindi & English",
       level: series.level || "Exam Level",
       badge: series.badge || "Exam Oriented",
+      isPaid: Boolean(series.isPaid),
       isPublished: Boolean(series.isPublished),
       tests: (series.tests || [])
         .filter((t) => Boolean(t.snapshotId))
         .map((t, idx) => ({
           snapshotId: t.snapshotId._id || t.snapshotId,
           order: t.order || idx + 1,
-          label: t.label || `Mock #${idx + 1}`,
+          label: t.label || `Mock ${String(idx + 1).padStart(2, "0")}`,
           testType: t.testType || "Full Length",
           _title: t.snapshotId.title || "Mock Test",
         })),
@@ -156,6 +179,7 @@ function AdminTestSeries() {
       language: form.language,
       level: form.level,
       badge: form.badge.trim() || "Exam Oriented",
+      isPaid: Boolean(form.isPaid),
       isPublished: form.isPublished,
       tests: form.tests.map((t, i) => ({
         snapshotId: t.snapshotId,
@@ -198,7 +222,11 @@ function AdminTestSeries() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this Test Series? (Individual tests will NOT be deleted)")) {
+    if (
+      !window.confirm(
+        "Delete this Test Series? (Individual tests will NOT be deleted)"
+      )
+    ) {
       return;
     }
     try {
@@ -219,7 +247,9 @@ function AdminTestSeries() {
             <span>Manage Test Series</span>
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Bundle published mock tests into exam-oriented full test series (SSC, Railway, Bihar Daroga, BPSC, 10th/12th).
+            Bundle published mock tests into exam-oriented Test Series. Tests
+            attached here are automatically hidden from the Free Mock Tests
+            section to prevent overlap.
           </p>
         </div>
 
@@ -310,7 +340,7 @@ function AdminTestSeries() {
                 onChange={(e) =>
                   setForm((p) => ({ ...p, badge: e.target.value }))
                 }
-                placeholder="e.g., Exam Oriented, Latest Pattern, Free Series"
+                placeholder="e.g., Exam Oriented, Latest Pattern, Ranker Series"
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
               />
             </div>
@@ -326,7 +356,7 @@ function AdminTestSeries() {
               onChange={(e) =>
                 setForm((p) => ({ ...p, description: e.target.value }))
               }
-              placeholder="Short exam-oriented summary (e.g., Includes 10 Full-Length Mocks + Previous Year Papers with detailed Hindi/English solutions)..."
+              placeholder="Short exam-oriented summary (e.g., Includes 100Q Full-Length Mocks + Subject-wise Sets with detailed Hindi/English solutions)..."
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500"
             />
           </div>
@@ -334,7 +364,7 @@ function AdminTestSeries() {
           {/* Attach Published Tests */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <label className="block text-xs font-semibold text-slate-700">
-              Add Published Mock Tests to This Series
+              Add Published Mock Tests to This Series (Unused Tests Only)
             </label>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <select
@@ -342,8 +372,8 @@ function AdminTestSeries() {
                 onChange={(e) => setSelectedSnapId(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
               >
-                <option value="">-- Select a published test --</option>
-                {snapshots.map((snap) => (
+                <option value="">-- Select an unused published test --</option>
+                {selectableSnapshots.map((snap) => (
                   <option key={snap._id} value={snap._id}>
                     {snap.title} ({snap.totalQuestions} Qs, {snap.duration}m
                     {snap.targetExam ? ` • ${snap.targetExam}` : ""})
@@ -367,6 +397,17 @@ function AdminTestSeries() {
                     className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-xs"
                   >
                     <span className="font-bold text-slate-500">#{idx + 1}</span>
+                    {form.isPaid && (
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                          idx === 0
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {idx === 0 ? "FREE DEMO" : "PASS LOCKED"}
+                      </span>
+                    )}
                     <span className="min-w-[140px] flex-1 font-semibold text-slate-800">
                       {t._title}
                     </span>
@@ -376,8 +417,8 @@ function AdminTestSeries() {
                       onChange={(e) =>
                         handleUpdateTestField(idx, "label", e.target.value)
                       }
-                      placeholder="Label (e.g., Full Mock 1)"
-                      className="w-36 rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-blue-500"
+                      placeholder="Label (e.g., Accountancy Mock 01)"
+                      className="w-40 rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-blue-500"
                     />
                     <select
                       value={t.testType}
@@ -420,17 +461,31 @@ function AdminTestSeries() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={form.isPublished}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, isPublished: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-slate-300 text-blue-600"
-              />
-              <span>Publish immediately for students</span>
-            </label>
+            <div className="flex flex-wrap items-center gap-5">
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-amber-800">
+                <input
+                  type="checkbox"
+                  checked={form.isPaid}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, isPaid: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-amber-600"
+                />
+                <span>Paid Series (Mock #1 Free Demo, Mock #2+ Pass Locked)</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={form.isPublished}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, isPublished: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                />
+                <span>Publish immediately for students</span>
+              </label>
+            </div>
 
             <button
               type="submit"
@@ -473,6 +528,16 @@ function AdminTestSeries() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
                       {series.examCategory}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
+                        series.isPaid
+                          ? "bg-amber-50 text-amber-700"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {series.isPaid && <Crown size={12} />}
+                      {series.isPaid ? "Paid (1 Free Demo)" : "Free Series"}
                     </span>
                     <span
                       className={`rounded-md px-2 py-0.5 text-xs font-semibold ${

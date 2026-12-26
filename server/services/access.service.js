@@ -279,6 +279,42 @@ const hasSeriesAccessForSnapshot = async (
   return Boolean(matchingSeries);
 };
 
+const getSeriesPlacementForSnapshot = async (snapshot) => {
+  const TestSeries = getTestSeriesModel();
+  if (!TestSeries) return null;
+
+  const candidateIds = [snapshot._id];
+  if (snapshot.test && mongoose.isValidObjectId(snapshot.test)) {
+    candidateIds.push(snapshot.test);
+  }
+  if (snapshot.testId && mongoose.isValidObjectId(snapshot.testId)) {
+    candidateIds.push(snapshot.testId);
+  }
+
+  const series = await TestSeries.findOne({
+    isPublished: true,
+    "tests.snapshotId": { $in: candidateIds },
+  })
+    .select("_id title examCategory isPaid tests")
+    .lean();
+
+  if (!series) return null;
+
+  const sortedTests = [...(series.tests || [])].sort(
+    (a, b) => (a.order || 0) - (b.order || 0)
+  );
+  const idx = sortedTests.findIndex((t) =>
+    candidateIds.some((cid) => String(cid) === String(t.snapshotId))
+  );
+
+  return {
+    seriesId: series._id,
+    isSeriesPaid: Boolean(series.isPaid),
+    isFirstDemo: idx === 0,
+    order: idx >= 0 ? idx + 1 : 1,
+  };
+};
+
 const hasPremiumAccess = async (studentId, snapshotId, now = new Date()) => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new ApiError(400, "Invalid student ID.");
@@ -295,10 +331,20 @@ const hasPremiumAccess = async (studentId, snapshotId, now = new Date()) => {
     throw new ApiError(404, "Test not found.");
   }
 
-  const requiredCategory = await detectSnapshotCategory(snapshot);
+  const [requiredCategory, seriesPlacement] = await Promise.all([
+    detectSnapshotCategory(snapshot),
+    getSeriesPlacementForSnapshot(snapshot),
+  ]);
 
-  // 1. Free Test
-  if (!snapshot.isPaid) {
+  // Rule: Paid Test Series => Test #1 is FREE DEMO, Test #2+ requires Pass/Purchase
+  const effectiveIsPaid = seriesPlacement
+    ? seriesPlacement.isSeriesPaid
+      ? !seriesPlacement.isFirstDemo
+      : Boolean(snapshot.isPaid)
+    : Boolean(snapshot.isPaid);
+
+  // 1. Free Test or Paid Series Mock #1 Free Demo
+  if (!effectiveIsPaid) {
     const [trial, subscription] = await Promise.all([
       getTrialStatus(studentId, now),
       getActiveSubscription(studentId, now, requiredCategory),

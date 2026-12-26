@@ -145,7 +145,7 @@ function MockTestsPage() {
   const freeMocks = useMemo(
     () =>
       exams.filter((exam) => {
-        if (exam.isPaid) return false;
+        if (exam.isPaid || exam.inTestSeries) return false;
         if (isMixedExam(exam)) return false;
         if (showStreamFilter) {
           return matchesBsebStream(

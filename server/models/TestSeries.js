@@ -20,7 +20,7 @@ const seriesTestItemSchema = new mongoose.Schema(
     },
     testType: {
       type: String,
-      enum: ["Full Length", "Sectional", "Previous Year", "Mini Mock"],
+      enum: ["Full Length", "Subject Wise", "Sectional", "Previous Year", "Mini Mock"],
       default: "Full Length",
     },
   },

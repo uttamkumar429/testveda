@@ -3,11 +3,17 @@ const TestSeries = require("../models/TestSeries");
 const TestSnapshot = require("../models/TestSnapshot");
 const ExamAttempt = require("../models/ExamAttempt");
 const TestPurchase = require("../models/TestPurchase");
-const Subscription = require("../models/Subscription");
 const Profile = require("../models/Profile");
+const {
+  isBoardExamText,
+  getActiveSubscription,
+  hasSeriesPurchase,
+  getTrialStatus,
+} = require("../services/access.service");
 
 const VALID_TEST_TYPES = [
   "Full Length",
+  "Subject Wise",
   "Sectional",
   "Previous Year",
   "Mini Mock",
@@ -43,48 +49,29 @@ const sanitizeSeriesTests = (testsInput) => {
   return clean.sort((a, b) => a.order - b.order);
 };
 
-const escapeRegex = (value = "") =>
-  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// GET /api/test-series (Student / Admin — Strictly Scoped to Student Exam Preference)
+// GET /api/test-series (Student / Admin)
 exports.listPublishedSeries = async (req, res, next) => {
   try {
     const { examCategory = "", search = "" } = req.query;
-    const isAdmin = req.user?.role === "admin";
-
-    const profile = await Profile.findOne({ userId: req.user._id })
-      .select("preferredExam")
-      .lean();
-    const preferredExam = String(profile?.preferredExam || "").trim();
-
-    if (!isAdmin && !preferredExam) {
-      return res.status(200).json({
-        success: true,
-        data: {
-          items: [],
-          categories: [],
-          preferredExam: "",
-        },
-      });
-    }
-
     const filter = { isPublished: true };
-    if (!isAdmin) {
-      filter.examCategory = new RegExp(`^${escapeRegex(preferredExam)}$`, "i");
-    } else if (examCategory && examCategory !== "All" && examCategory !== "My Exam") {
+    if (examCategory && examCategory !== "All" && examCategory !== "My Exam") {
       filter.examCategory = examCategory;
     }
 
-    const seriesDocs = await TestSeries.find(filter)
-      .populate({
-        path: "tests.snapshotId",
-        select:
-          "title subject targetExam isPaid price duration totalMarks totalQuestions startTime endTime",
-      })
-      .sort({ createdAt: -1 })
-      .lean();
+    const [profile, seriesDocs] = await Promise.all([
+      Profile.findOne({ userId: req.user._id }).select("preferredExam").lean(),
+      TestSeries.find(filter)
+        .populate({
+          path: "tests.snapshotId",
+          select:
+            "title subject targetExam isPaid price duration totalMarks totalQuestions startTime endTime",
+        })
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
 
-    // Gather all snapshotIds referenced across series
+    const preferredExam = profile?.preferredExam || "";
+
     const allSnapshotIds = [];
     for (const s of seriesDocs) {
       for (const t of s.tests || []) {
@@ -130,9 +117,19 @@ exports.listPublishedSeries = async (req, res, next) => {
     }
 
     let items = seriesDocs.map((s) => {
-      const validTests = (s.tests || []).filter((t) => Boolean(t.snapshotId));
+      const validTests = (s.tests || [])
+        .filter((t) => Boolean(t.snapshotId))
+        .sort((a, b) => (a.order || 0) - (b.order || 0));
       const totalTests = validTests.length;
-      const freeTestsCount = validTests.filter((t) => !t.snapshotId.isPaid).length;
+      const isSeriesPaid = Boolean(s.isPaid);
+
+      // Rule: Paid Series => Test #1 is Free Demo, Test #2+ Pass Locked
+      const freeTestsCount = isSeriesPaid
+        ? totalTests > 0
+          ? 1
+          : 0
+        : validTests.filter((t) => !t.snapshotId.isPaid).length;
+
       const fullLengthCount = validTests.filter(
         (t) => t.testType === "Full Length"
       ).length;
@@ -157,6 +154,7 @@ exports.listPublishedSeries = async (req, res, next) => {
         language: s.language,
         level: s.level,
         badge: s.badge,
+        isPaid: isSeriesPaid,
         totalTests,
         freeTestsCount,
         fullLengthCount,
@@ -183,7 +181,6 @@ exports.listPublishedSeries = async (req, res, next) => {
       );
     }
 
-    // Prioritize matching preferred exam at the top
     items.sort((a, b) => {
       if (a.matchesPreference !== b.matchesPreference) {
         return a.matchesPreference ? -1 : 1;
@@ -237,60 +234,45 @@ exports.getSeriesDetail = async (req, res, next) => {
       });
     }
 
-    if (req.user?.role !== "admin") {
-      const profile = await Profile.findOne({ userId: req.user._id })
-        .select("preferredExam")
-        .lean();
-      const preferredExam = String(profile?.preferredExam || "").trim();
-      if (
-        !preferredExam ||
-        String(series.examCategory || "").trim().toLowerCase() !==
-          preferredExam.toLowerCase()
-      ) {
-        return res.status(403).json({
-          success: false,
-          message: preferredExam
-            ? `This test series is for ${series.examCategory}, not ${preferredExam}. Update your Exam Preference in Profile to access it.`
-            : "Please set your Exam Preference in Profile to access exam-specific test series.",
-        });
-      }
-    }
-
     const validTests = (series.tests || [])
       .filter((t) => Boolean(t.snapshotId))
       .sort((a, b) => (a.order || 0) - (b.order || 0));
 
     const snapshotIds = validTests.map((t) => t.snapshotId._id);
     const now = new Date();
+    const requiredCategory = isBoardExamText(
+      `${series.examCategory || ""} ${series.title || ""}`
+    )
+      ? "BOARD"
+      : "GOVT";
 
-    const [myAttempts, myPurchases, activeSub] = await Promise.all([
-      snapshotIds.length
-        ? ExamAttempt.find({
-            student: req.user._id,
-            testSnapshot: { $in: snapshotIds },
-            status: "SUBMITTED",
-          })
-            .select("testSnapshot obtainedMarks totalMarks percentage submittedAt")
-            .sort({ submittedAt: -1 })
-            .lean()
-        : [],
-      snapshotIds.length
-        ? TestPurchase.find({
-            student: req.user._id,
-            testSnapshot: { $in: snapshotIds },
-            status: "PAID",
-          })
-            .select("testSnapshot")
-            .lean()
-        : [],
-      Subscription.findOne({
-        student: req.user._id,
-        status: "ACTIVE",
-        endDate: { $gt: now },
-      })
-        .select("_id")
-        .lean(),
-    ]);
+    const [myAttempts, myPurchases, activePass, seriesBought, trial] =
+      await Promise.all([
+        snapshotIds.length
+          ? ExamAttempt.find({
+              student: req.user._id,
+              testSnapshot: { $in: snapshotIds },
+              status: "SUBMITTED",
+            })
+              .select(
+                "testSnapshot obtainedMarks totalMarks percentage submittedAt"
+              )
+              .sort({ submittedAt: -1 })
+              .lean()
+          : [],
+        snapshotIds.length
+          ? TestPurchase.find({
+              student: req.user._id,
+              testSnapshot: { $in: snapshotIds },
+              status: "PAID",
+            })
+              .select("testSnapshot")
+              .lean()
+          : [],
+        getActiveSubscription(req.user._id, now, requiredCategory),
+        hasSeriesPurchase(req.user._id, series._id, now),
+        getTrialStatus(req.user._id, now),
+      ]);
 
     const attemptMap = new Map();
     for (const att of myAttempts) {
@@ -300,26 +282,35 @@ exports.getSeriesDetail = async (req, res, next) => {
       }
     }
     const purchasedSet = new Set(myPurchases.map((p) => String(p.testSnapshot)));
-    const hasActiveSubscription = Boolean(activeSub);
+    const hasPassOrSeriesAccess =
+      Boolean(activePass) || Boolean(seriesBought) || Boolean(trial?.active);
+    const isSeriesPaid = Boolean(series.isPaid);
 
     const tests = validTests.map((item, idx) => {
       const snap = item.snapshotId;
       const key = String(snap._id);
       const attempt = attemptMap.get(key) || null;
       const status = computeExamStatus(snap, now);
+
+      // Rule: Paid Test Series => Test #1 is FREE DEMO, Test #2+ is Pass Locked
+      const isFreeDemo = isSeriesPaid && idx === 0;
+      const effectiveIsPaid = isSeriesPaid
+        ? !isFreeDemo
+        : Boolean(snap.isPaid);
       const isPurchased =
-        !snap.isPaid || hasActiveSubscription || purchasedSet.has(key);
+        !effectiveIsPaid || hasPassOrSeriesAccess || purchasedSet.has(key);
 
       return {
         order: item.order || idx + 1,
         label: item.label || `Mock Test #${idx + 1}`,
         testType: item.testType || "Full Length",
+        isFreeDemo,
         exam: {
           _id: snap._id,
           title: snap.title,
           subject: snap.subject,
           targetExam: snap.targetExam || "",
-          isPaid: Boolean(snap.isPaid),
+          isPaid: effectiveIsPaid,
           price: snap.price || 0,
           duration: snap.duration || 0,
           totalMarks: snap.totalMarks || 0,
@@ -349,6 +340,9 @@ exports.getSeriesDetail = async (req, res, next) => {
         language: series.language,
         level: series.level,
         badge: series.badge,
+        isPaid: isSeriesPaid,
+        requiredCategory,
+        hasPassAccess: hasPassOrSeriesAccess,
         totalTests: tests.length,
         freeTestsCount,
         attemptedCount,
@@ -382,11 +376,25 @@ exports.adminListSeries = async (req, res, next) => {
         .lean(),
     ]);
 
+    const usedBySeries = {};
+    for (const s of seriesList) {
+      for (const t of s.tests || []) {
+        const sid = t.snapshotId?._id ? String(t.snapshotId._id) : String(t.snapshotId || "");
+        if (sid) {
+          usedBySeries[sid] = {
+            seriesId: String(s._id),
+            seriesTitle: s.title,
+          };
+        }
+      }
+    }
+
     return res.status(200).json({
       success: true,
       data: {
         items: seriesList,
         availableSnapshots: publishedSnapshots,
+        usedBySeries,
       },
     });
   } catch (err) {
@@ -404,6 +412,7 @@ exports.adminCreateSeries = async (req, res, next) => {
       language = "Hindi & English",
       level = "Exam Level",
       badge = "Exam Oriented",
+      isPaid = false,
       isPublished = true,
       tests = [],
     } = req.body || {};
@@ -430,6 +439,7 @@ exports.adminCreateSeries = async (req, res, next) => {
       language: VALID_LANGUAGES.includes(language) ? language : "Hindi & English",
       level: VALID_LEVELS.includes(level) ? level : "Exam Level",
       badge: String(badge || "Exam Oriented").trim().slice(0, 40),
+      isPaid: Boolean(isPaid),
       isPublished: Boolean(isPublished),
       tests: cleanTests,
       createdBy: req.user._id,
@@ -464,6 +474,7 @@ exports.adminUpdateSeries = async (req, res, next) => {
       language,
       level,
       badge,
+      isPaid,
       isPublished,
       tests,
     } = req.body || {};
@@ -485,6 +496,9 @@ exports.adminUpdateSeries = async (req, res, next) => {
     }
     if (typeof badge === "string") {
       series.badge = badge.trim().slice(0, 40) || "Exam Oriented";
+    }
+    if (typeof isPaid === "boolean") {
+      series.isPaid = isPaid;
     }
     if (typeof isPublished === "boolean") {
       series.isPublished = isPublished;
