@@ -93,6 +93,7 @@ function MockTestsPage() {
   const [lengthFilter, setLengthFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [selectedStream, setSelectedStream] = useState(() => getSavedBsebStream());
+  const [selectedSubject, setSelectedSubject] = useState("All");
   const [paymentExamId, setPaymentExamId] = useState(null);
 
   useEffect(() => {
@@ -107,6 +108,7 @@ function MockTestsPage() {
 
   const handleStreamChange = (val) => {
     setSelectedStream(val);
+    setSelectedSubject("All");
     saveBsebStream(val);
   };
 
@@ -128,18 +130,39 @@ function MockTestsPage() {
     [exams, showStreamFilter, selectedStream]
   );
 
-  const counts = useMemo(() => {
-    const c = { ALL: freeMocks.length, FULL_LENGTH: 0, HALF_LENGTH: 0, SECTIONAL: 0 };
+  const subjectOptions = useMemo(() => {
+    const uniq = new Set();
     freeMocks.forEach((e) => {
+      const s = String(e.subject || "").trim();
+      if (s) uniq.add(s);
+    });
+    return Array.from(uniq).sort((a, b) => a.localeCompare(b));
+  }, [freeMocks]);
+
+  const subjectScopedMocks = useMemo(() => {
+    if (selectedSubject === "All") return freeMocks;
+    return freeMocks.filter(
+      (exam) => String(exam.subject || "").trim() === selectedSubject
+    );
+  }, [freeMocks, selectedSubject]);
+
+  const counts = useMemo(() => {
+    const c = {
+      ALL: subjectScopedMocks.length,
+      FULL_LENGTH: 0,
+      HALF_LENGTH: 0,
+      SECTIONAL: 0,
+    };
+    subjectScopedMocks.forEach((e) => {
       const mt = e.mockType || "FULL_LENGTH";
       if (mt in c) c[mt] += 1;
     });
     return c;
-  }, [freeMocks]);
+  }, [subjectScopedMocks]);
 
   const filteredMocks = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return freeMocks.filter((exam) => {
+    return subjectScopedMocks.filter((exam) => {
       const mt = exam.mockType || "FULL_LENGTH";
       if (lengthFilter !== "ALL" && mt !== lengthFilter) return false;
       if (q) {
@@ -148,7 +171,7 @@ function MockTestsPage() {
       }
       return true;
     });
-  }, [freeMocks, lengthFilter, search]);
+  }, [subjectScopedMocks, lengthFilter, search]);
 
   const handleStartOrUnlock = async (exam) => {
     if (!exam?._id) return;
@@ -310,20 +333,14 @@ function MockTestsPage() {
         </div>
       </div>
 
-      {/* Filter Row: Access (Free / Paid) + Target Exam */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            100% Free Mock Tests
-          </span>
-          <button
-            type="button"
-            onClick={() => navigate("/student/test-series")}
-            className="rounded-full bg-slate-100 px-3.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
-          >
-            Paid Tests → Test Series
-          </button>
-        </div>
+      {/* Filter Row: Free Badge + Target Exam + Subject-Wise Tabs */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              100% Free Mock Tests
+            </span>
+          </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {preferredExam ? (
@@ -362,7 +379,30 @@ function MockTestsPage() {
               Set Exam Preference
             </button>
           )}
+          </div>
         </div>
+
+        {subjectOptions.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Subject:
+            </span>
+            {["All", ...subjectOptions].map((subj) => (
+              <button
+                key={subj}
+                type="button"
+                onClick={() => setSelectedSubject(subj)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  selectedSubject === subj
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {subj === "All" ? "All Subjects" : subj}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Mock Tests Grid */}
