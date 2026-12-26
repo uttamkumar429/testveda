@@ -31,31 +31,33 @@ export const saveBsebStream = (stream) => {
 };
 
 export const detectBsebStreamTag = (subject = "", title = "", description = "") => {
-  const subj = String(subject || "").toLowerCase();
   const full = `${subject || ""} ${title || ""} ${description || ""}`.toLowerCase();
 
-  // Explicit stream keywords in Test Series / Mock Test titles
-  if (/(^|\W)commerce(\W|$)/.test(full)) return "Commerce";
-  if (/(^|\W)science(\W|$)|(^|\W)pcm(\W|$)|(^|\W)pcb(\W|$)|pcmb/.test(full)) {
-    return "Science";
+  // 1. Check Arts subjects FIRST so "Political Science" and "Home Science"
+  //    are NEVER misclassified as Science!
+  if (
+    /political\s*science|polity|home\s*science|history|geography|sociology|psychology|philosophy|music|इतिहास|भूगोल|राजनीति|समाजशास्त्र|मनोविज्ञान|गृह विज्ञान|दर्शनशास्त्र|संगीत/.test(
+      full
+    )
+  ) {
+    return "Arts";
   }
-  if (/(^|\W)arts(\W|$)|humanities/.test(full)) return "Arts";
 
-  // Economics belongs to both Arts and Commerce in Bihar Board Class 12
-  if (subj.includes("economics") || /\beconomics\b|\becon\b|अर्थशास्त्र/.test(full)) {
+  // 2. Economics belongs to BOTH Arts and Commerce in Bihar Board Class 12
+  if (/\beconomics\b|\becon\b|अर्थशास्त्र/.test(full)) {
     return "Arts & Commerce";
   }
 
-  // Commerce subjects
+  // 3. Commerce subjects
   if (
-    /accountancy|accounts|business stud|\bbst\b|entrepreneurship|\beps\b|auditing|लेखाशास्त्र|व्यवसाय अध्ययन|उद्यमिता/.test(
+    /accountancy|accounts|business\s*stud|\bbst\b|entrepreneurship|\beps\b|auditing|लेखाशास्त्र|व्यवसाय अध्ययन|उद्यमिता/.test(
       full
     )
   ) {
     return "Commerce";
   }
 
-  // Science subjects
+  // 4. Science subjects
   if (
     /physics|chemistry|biology|mathematics|\bmaths?\b|भौतिकी|रसायन|जीव विज्ञान|गणित/.test(
       full
@@ -64,17 +66,16 @@ export const detectBsebStreamTag = (subject = "", title = "", description = "") 
     return "Science";
   }
 
-  // Arts subjects
-  if (
-    /history|geography|political|polity|sociology|psychology|home science|philosophy|music|इतिहास|भूगोल|राजनीति|समाजशास्त्र|मनोविज्ञान|गृह विज्ञान|दर्शनशास्त्र/.test(
-      full
-    )
-  ) {
-    return "Arts";
+  // 5. Explicit stream labels (for Test Series bundle titles like "12th Science Pro Test Series")
+  //    Strip "political science" / "home science" safety check already handled in step 1.
+  if (/(^|\W)commerce(\W|$)/.test(full)) return "Commerce";
+  if (/(^|\W)arts(\W|$)|humanities/.test(full)) return "Arts";
+  if (/(^|\W)pcmb?(\W|$)|(^|\W)pcb(\W|$)|(^|\W)science(\W|$)/.test(full)) {
+    return "Science";
   }
 
-  // Common compulsory language subjects (all streams)
-  if (/hindi|english|urdu|sanskrit|maithili|हिंदी|अंग्रेजी|उर्दू|संस्कृत/.test(full)) {
+  // 6. Common compulsory language subjects (shown in Science, Arts & Commerce)
+  if (/hindi|english|urdu|sanskrit|maithili|हिंदी|अंग्रेजी|उर्दू|संस्कृत|मैथिली/.test(full)) {
     return "Common";
   }
 
