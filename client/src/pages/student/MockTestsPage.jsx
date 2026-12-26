@@ -19,6 +19,14 @@ import {
 import { fetchAvailableExams } from "../../redux/studentExam/examThunk";
 import { fetchProfile } from "../../redux/studentProfile/profileThunk";
 import {
+  BSEB_STREAM_OPTIONS,
+  detectBsebStreamTag,
+  getSavedBsebStream,
+  isClass12Board,
+  matchesBsebStream,
+  saveBsebStream,
+} from "../../utils/bsebStream";
+import {
   selectAvailableExams,
   selectExamLoading,
 } from "../../redux/studentExam/examSelectors";
@@ -84,6 +92,7 @@ function MockTestsPage() {
 
   const [lengthFilter, setLengthFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [selectedStream, setSelectedStream] = useState(() => getSavedBsebStream());
   const [paymentExamId, setPaymentExamId] = useState(null);
 
   useEffect(() => {
@@ -94,11 +103,29 @@ function MockTestsPage() {
   }, [dispatch, profile]);
 
   const preferredExam = profile?.preferredExam || "";
+  const showStreamFilter = isClass12Board(preferredExam);
+
+  const handleStreamChange = (val) => {
+    setSelectedStream(val);
+    saveBsebStream(val);
+  };
 
   // Paid tests live exclusively in Test Series; Mock Tests shows FREE mocks only.
   const freeMocks = useMemo(
-    () => exams.filter((exam) => !exam.isPaid),
-    [exams]
+    () =>
+      exams.filter((exam) => {
+        if (exam.isPaid) return false;
+        if (showStreamFilter) {
+          return matchesBsebStream(
+            selectedStream,
+            exam.subject,
+            exam.title,
+            exam.description
+          );
+        }
+        return true;
+      }),
+    [exams, showStreamFilter, selectedStream]
   );
 
   const counts = useMemo(() => {
@@ -304,6 +331,20 @@ function MockTestsPage() {
               <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                 <Sparkles size={12} /> {preferredExam}
               </span>
+              {showStreamFilter && (
+                <select
+                  value={selectedStream}
+                  onChange={(e) => handleStreamChange(e.target.value)}
+                  aria-label="Select 12th Board Stream"
+                  className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800 outline-none focus:ring-2 focus:ring-indigo-400"
+                >
+                  {BSEB_STREAM_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 onClick={() => navigate("/student/profile")}
@@ -383,6 +424,19 @@ function MockTestsPage() {
                           {exam.targetExam}
                         </span>
                       )}
+                      {showStreamFilter && (() => {
+                        const sTag = detectBsebStreamTag(
+                          exam.subject,
+                          exam.title,
+                          exam.description
+                        );
+                        if (sTag === "All") return null;
+                        return (
+                          <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                            {sTag === "Common" ? "All Streams" : sTag}
+                          </span>
+                        );
+                      })()}
                     </div>
 
                     {!exam.isPaid ? (

@@ -1,4 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  BSEB_STREAM_OPTIONS,
+  detectBsebStreamTag,
+  getSavedBsebStream,
+  isClass12Board,
+  matchesBsebStream,
+  saveBsebStream,
+} from "../../utils/bsebStream";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -21,6 +29,26 @@ function TestSeriesPage() {
   const [preferredExam, setPreferredExam] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [selectedStream, setSelectedStream] = useState(() => getSavedBsebStream());
+
+  const showStreamFilter = isClass12Board(preferredExam);
+
+  const handleStreamChange = (val) => {
+    setSelectedStream(val);
+    saveBsebStream(val);
+  };
+
+  const filteredItems = useMemo(() => {
+    if (!showStreamFilter) return items;
+    return items.filter((series) =>
+      matchesBsebStream(
+        selectedStream,
+        series.examCategory,
+        series.title,
+        series.description
+      )
+    );
+  }, [items, showStreamFilter, selectedStream]);
 
   const loadSeries = async (q = search) => {
     try {
@@ -103,6 +131,20 @@ function TestSeriesPage() {
                   Your Exam Preference: <strong>{preferredExam}</strong>
                 </span>
               </div>
+              {showStreamFilter && (
+                <select
+                  value={selectedStream}
+                  onChange={(e) => handleStreamChange(e.target.value)}
+                  aria-label="Select 12th Board Stream"
+                  className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-indigo-800 shadow-xs outline-none focus:ring-2 focus:ring-amber-300"
+                >
+                  {BSEB_STREAM_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 onClick={() => navigate("/student/profile")}
@@ -135,7 +177,7 @@ function TestSeriesPage() {
             />
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <Layers size={40} className="mx-auto text-slate-300" />
           <h3 className="mt-3 text-base font-semibold text-slate-800">
@@ -174,7 +216,7 @@ function TestSeriesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((series) => (
+          {filteredItems.map((series) => (
             <div
               key={series._id}
               className="flex flex-col justify-between rounded-2xl border border-blue-200 bg-white p-5 shadow-xs ring-1 ring-blue-50 transition hover:-translate-y-0.5 hover:shadow-md"
@@ -182,9 +224,24 @@ function TestSeriesPage() {
               <div>
                 {/* Top badges */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                    {series.examCategory}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                      {series.examCategory}
+                    </span>
+                    {showStreamFilter && (() => {
+                      const sTag = detectBsebStreamTag(
+                        series.examCategory,
+                        series.title,
+                        series.description
+                      );
+                      if (sTag === "All") return null;
+                      return (
+                        <span className="rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700">
+                          {sTag === "Common" ? "All Streams" : sTag}
+                        </span>
+                      );
+                    })()}
+                  </div>
                   <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
                     {series.badge || "Exam Oriented"}
                   </span>
