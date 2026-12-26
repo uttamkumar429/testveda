@@ -7,6 +7,7 @@ import { fetchResult } from "../../redux/studentResult/resultThunk";
 import ResultSummary from "../../components/students/result/ResultSummary";
 import StatisticsCards from "../../components/students/result/StatisticsCards";
 import ResultActions from "../../components/students/result/ResultActions";
+import LossRadarSection from "../../components/students/result/LossRadarSection";
 
 function ResultPage() {
   const dispatch = useDispatch();
@@ -92,6 +93,7 @@ function ResultPage() {
     timeTaken,
     submittedAt,
     status,
+    lossRadar,
   } = result;
 
   return (
@@ -120,6 +122,14 @@ function ResultPage() {
           onBack={() => navigate("/student/dashboard")}
           onReview={() => navigate(`/student/result/${attemptId}/review`)}
           reviewEnabled={true}
+        />
+
+        <LossRadarSection
+          lossRadar={lossRadar}
+          obtainedMarks={obtainedMarks}
+          totalMarks={totalMarks}
+          onFullReview={() => navigate(`/student/result/${attemptId}/review`)}
+          onOpenRevisionHub={() => navigate("/student/revision-hub")}
         />
       </div>
     </div>
