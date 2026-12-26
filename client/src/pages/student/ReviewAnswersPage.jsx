@@ -189,21 +189,17 @@ useEffect(() => {
 
           </div>
 
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-3 space-y-4">
 
             <ReviewQuestionCard />
 
+            <ReviewNavigation
+              onBack={() =>
+                navigate("/student/results/history")
+              }
+            />
+
           </div>
-
-        </div>
-
-        <div className="mt-6">
-
-        <ReviewNavigation
-          onBack={() =>
-            navigate("/student/results/history")
-          }
-        />
 
         </div>
 

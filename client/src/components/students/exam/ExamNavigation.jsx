@@ -2,7 +2,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Bookmark,
-  Send,
 } from "lucide-react";
 
 const ExamNavigation = ({
@@ -14,32 +13,20 @@ const ExamNavigation = ({
   onPrevious,
   onNext,
   onToggleReview,
-  onSubmit,
   loading = false,
 }) => {
   return (
-    <div className="pb-safe sticky bottom-0 z-30 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-md backdrop-blur sm:p-4 lg:p-5">
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:flex lg:items-center lg:justify-between">
+    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:justify-between sm:gap-3">
         {/* Previous */}
         <button
           type="button"
           onClick={onPrevious}
           disabled={isFirstQuestion || loading}
-          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-slate-200 px-3 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:py-3"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-slate-200 px-3 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:py-2.5"
         >
           <ChevronLeft size={18} />
           <span>Previous</span>
-        </button>
-
-        {/* Next (shown right next to Previous on mobile, moved to right on desktop) */}
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={isLastQuestion || loading}
-          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:py-3 lg:order-3"
-        >
-          <span>Next</span>
-          <ChevronRight size={18} />
         </button>
 
         {/* Mark for Review */}
@@ -49,7 +36,7 @@ const ExamNavigation = ({
             onToggleReview?.();
           }}
           disabled={loading}
-          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-medium transition sm:px-4 sm:py-3 sm:text-sm lg:order-2 ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-medium transition sm:px-5 sm:py-2.5 sm:text-sm ${
             isMarkedForReview
               ? "bg-purple-600 text-white hover:bg-purple-700"
               : "bg-purple-100 text-purple-700 hover:bg-purple-200"
@@ -61,21 +48,21 @@ const ExamNavigation = ({
           </span>
         </button>
 
-        {/* Submit Exam */}
+        {/* Next */}
         <button
           type="button"
-          onClick={onSubmit}
-          disabled={loading}
-          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2.5 text-xs font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 sm:py-3 sm:text-sm lg:order-2"
+          onClick={onNext}
+          disabled={isLastQuestion || loading}
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:py-2.5"
         >
-          <Send size={16} className="shrink-0" />
-          <span>Submit</span>
+          <span>Next</span>
+          <ChevronRight size={18} />
         </button>
       </div>
 
       {/* Progress */}
-      <div className="mt-3 border-t border-slate-200 pt-2.5 sm:mt-4 sm:pt-3">
-        <p className="text-center text-xs text-slate-500 sm:text-sm">
+      <div className="mt-2.5 border-t border-slate-100 pt-2">
+        <p className="text-center text-xs text-slate-500">
           Question{" "}
           <span className="font-semibold text-slate-700">
             {currentQuestionIndex + 1}

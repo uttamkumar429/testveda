@@ -23,7 +23,7 @@ import SubmitModal from "../../components/students/exam/SubmitModal";
 import QuestionCard from "../../components/students/exam/QuestionCard";
 import QuestionPalette from "../../components/students/exam/QuestionPalette";
 import ExamNavigation from "../../components/students/exam/ExamNavigation";
-import { Maximize2, ShieldCheck, X } from "lucide-react";
+import { Maximize2, Send, ShieldCheck, X } from "lucide-react";
 import ExamHeader from "../../components/students/exam/ExamHeader";
 import AntiCheatWarningModal from "../../components/students/exam/AntiCheatWarningModal";
 import studentExamService from "../../services/studentExamService";
@@ -356,7 +356,7 @@ useEffect(() => {
   }
 
   const storageKey =
-    `RankPe:question-time:${activeAttemptId}:${currentQuestionId}`;
+    `testveda:question-time:${activeAttemptId}:${currentQuestionId}`;
 
   const storedTime = Number(
     window.localStorage.getItem(storageKey)
@@ -648,7 +648,7 @@ questionStoredTimeRef.current =
   totalQuestionTime;
 
 window.localStorage.setItem(
-  `RankPe:question-time:${activeAttemptId}:${currentQuestionId}`,
+  `testveda:question-time:${activeAttemptId}:${currentQuestionId}`,
   String(totalQuestionTime)
 );
 
@@ -710,7 +710,7 @@ const saveCurrentQuestionTime =
     }
 
     const storageKey =
-      `RankPe:question-time:${activeAttemptId}:${questionId}`;
+      `testveda:question-time:${activeAttemptId}:${questionId}`;
 
     const elapsed = Math.max(
       0,
@@ -926,7 +926,7 @@ const handleQuestionClick =
         // --------------------------------
 
         setIsSubmitModalOpen(false);
-        window.sessionStorage.removeItem(`RankPe:exam-warnings:${activeAttemptId}`);
+        window.sessionStorage.removeItem(`testveda:exam-warnings:${activeAttemptId}`);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -998,7 +998,7 @@ const handleQuestionClick =
           )
         ).unwrap();
 
-        window.sessionStorage.removeItem(`RankPe:exam-warnings:${activeAttemptId}`);
+        window.sessionStorage.removeItem(`testveda:exam-warnings:${activeAttemptId}`);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -1054,7 +1054,7 @@ const handleQuestionClick =
   useEffect(() => {
     if (!activeAttemptId) return;
     const saved = Number(
-      window.sessionStorage.getItem(`RankPe:exam-warnings:${activeAttemptId}`)
+      window.sessionStorage.getItem(`testveda:exam-warnings:${activeAttemptId}`)
     );
     const validSaved =
       Number.isFinite(saved) && saved > 0
@@ -1140,7 +1140,7 @@ const handleQuestionClick =
 
       if (activeAttemptId) {
         window.sessionStorage.setItem(
-          `RankPe:exam-warnings:${activeAttemptId}`,
+          `testveda:exam-warnings:${activeAttemptId}`,
           String(nextCount)
         );
       }
@@ -1496,6 +1496,59 @@ const handleQuestionClick =
               handleOptionSelect
             }
           />
+
+          {/* Previous / Review / Next placed directly below QuestionCard */}
+          <div className="mt-4">
+            <ExamNavigation
+              currentQuestionIndex={
+                currentQuestionIndex
+              }
+              totalQuestions={
+                examQuestions.length
+              }
+              isFirstQuestion={
+                currentQuestionIndex === 0
+              }
+              isLastQuestion={
+                currentQuestionIndex ===
+                examQuestions.length - 1
+              }
+              isMarkedForReview={
+                Array.isArray(reviewQuestions)
+                  ? reviewQuestions.some(
+                      (id) =>
+                        id?.toString() ===
+                        currentQuestionId?.toString()
+                    )
+                  : Boolean(
+                      reviewQuestions?.[
+                        currentQuestionId
+                      ]
+                    )
+              }
+              onPrevious={
+                handlePrevious
+              }
+              onNext={handleNext}
+              onToggleReview={
+                handleToggleReview
+              }
+              loading={submitting}
+            />
+          </div>
+
+          {/* Mobile Submit button below navigation */}
+          <div className="mt-3 lg:hidden">
+            <button
+              type="button"
+              onClick={handleOpenSubmitModal}
+              disabled={submitting}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Send size={16} />
+              <span>{submitting ? "Submitting..." : "Submit Exam"}</span>
+            </button>
+          </div>
         </div>
 
         {/* ==================================
@@ -1523,54 +1576,19 @@ const handleQuestionClick =
               handleQuestionClick
             }
           />
+
+          {/* Submit button safely placed right below Question Palette */}
+          <button
+            type="button"
+            onClick={handleOpenSubmitModal}
+            disabled={submitting}
+            className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Send size={16} />
+            <span>{submitting ? "Submitting..." : "Submit Exam"}</span>
+          </button>
         </div>
 
-      </div>
-
-      {/* ====================================
-          EXAM NAVIGATION
-      ==================================== */}
-
-      <div className="mt-6">
-        <ExamNavigation
-          currentQuestionIndex={
-            currentQuestionIndex
-          }
-          totalQuestions={
-            examQuestions.length
-          }
-          isFirstQuestion={
-            currentQuestionIndex === 0
-          }
-          isLastQuestion={
-            currentQuestionIndex ===
-            examQuestions.length - 1
-          }
-          isMarkedForReview={
-            Array.isArray(reviewQuestions)
-              ? reviewQuestions.some(
-                  (id) =>
-                    id?.toString() ===
-                    currentQuestionId?.toString()
-                )
-              : Boolean(
-                  reviewQuestions?.[
-                    currentQuestionId
-                  ]
-                )
-          }
-          onPrevious={
-            handlePrevious
-          }
-          onNext={handleNext}
-          onToggleReview={
-            handleToggleReview
-          }
-          onSubmit={
-            handleOpenSubmitModal
-          }
-          loading={submitting}
-        />
       </div>
 
       {/* ====================================
@@ -1595,6 +1613,18 @@ const handleQuestionClick =
               onQuestionClick={handleQuestionClick}
               onClose={() => setIsPaletteOpen(false)}
             />
+            <button
+              type="button"
+              onClick={() => {
+                setIsPaletteOpen(false);
+                handleOpenSubmitModal();
+              }}
+              disabled={submitting}
+              className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Send size={16} />
+              <span>{submitting ? "Submitting..." : "Submit Exam"}</span>
+            </button>
           </div>
         </div>
       )}
